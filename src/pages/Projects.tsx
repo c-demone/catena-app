@@ -49,7 +49,7 @@ export function Projects() {
         </>}
       </div>
       <div className="scroll">
-        <div className="narrow">
+        <div className="wide">
           {!desktop && <div className="banner">Projects are folders on your computer: open them in the desktop app.</div>}
           {err && <div className="banner bad" role="alert">{err.message}</div>}
           {naming !== null && (
@@ -74,6 +74,7 @@ export function Projects() {
               <p>A project is a folder with a <span className="mono">catena.yml</span>: start a new one, or open a folder you already have.</p>
             </div>
           )}
+          <div className="cards">
           {list?.map((p) => (
             <button key={p.path} className="card listitem" onClick={() => open(p)} disabled={p.missing}>
               <div className="row">
@@ -81,10 +82,11 @@ export function Projects() {
                 {p.missing && <span className="chip">moved or deleted</span>}
                 {!p.missing && !p.manifest && <span className="chip">no catena.yml</span>}
               </div>
-              <div className="muted mono" style={{ fontSize: 12, marginTop: 6 }}>{p.path}</div>
+              <div className="muted mono" style={{ fontSize: 12, marginTop: 6, overflowWrap: "anywhere" }}>{p.path}</div>
               {!p.missing && <div style={{ fontSize: 13, marginTop: 6 }}>{gitLine(p)}</div>}
             </button>
           ))}
+          </div>
         </div>
       </div>
     </>
@@ -129,7 +131,7 @@ export function ProjectView({ path }: { path: string }) {
         {p && !p.missing && <button className="btn" onClick={() => void act("reveal", () => bridge.showInFolder(path))}>Show in folder</button>}
       </div>
       <div className="scroll">
-        <div className="narrow">
+        <div className="wide">
           {err && err.code !== "git_identity" && <div className="banner bad" role="alert">{err.message}</div>}
           {p?.missing && (
             <div className="banner">
@@ -137,7 +139,7 @@ export function ProjectView({ path }: { path: string }) {
               <button className="btn" onClick={() => void act("forget", async () => { await bridge.forgetProject(path); go({ name: "projects" }) })}>Remove from the list</button>
             </div>
           )}
-          {p && !p.missing && <>
+          {p && !p.missing && <div className="split">
             <div className="card">
               <div className="row">
                 <h2>Pipeline</h2>
@@ -158,11 +160,23 @@ export function ProjectView({ path }: { path: string }) {
                     <button className="btn primary" disabled={!!busy} onClick={() => void act("starter", () => bridge.addManifest(path))}>Add a starter catena.yml</button>
                   </>}
             </div>
-            <GitCard p={p} busy={busy} identityAsked={err?.code === "git_identity"} act={act} />
-          </>}
+            <div className="stack">
+              <AboutCard p={p} />
+              <GitCard p={p} busy={busy} identityAsked={err?.code === "git_identity"} act={act} />
+            </div>
+          </div>}
         </div>
       </div>
     </>
+  )
+}
+
+function AboutCard({ p }: { p: Project }) {
+  return (
+    <div className="card">
+      <h2>Folder</h2>
+      <div className="muted mono" style={{ fontSize: 12, marginTop: 8, overflowWrap: "anywhere" }}>{p.path}</div>
+    </div>
   )
 }
 
