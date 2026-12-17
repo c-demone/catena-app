@@ -1,0 +1,31 @@
+{
+  "_comment": "Shaped like GET /api/v1/runs/{id}/graph: nodes with live data.state, jobid, outputs, exit_code, reason.",
+  "nodes": [
+    { "id": "fetch", "data": { "state": "COMPLETED", "jobid": 81201, "outputs": ["raw"], "exit_code": 0, "reason": null } },
+    { "id": "validate", "data": { "state": "COMPLETED", "jobid": 81202, "outputs": [], "exit_code": 0, "reason": null } },
+    { "id": "clean", "data": { "state": "COMPLETED", "jobid": 81203, "outputs": ["rates"], "exit_code": 0, "reason": null } },
+    { "id": "features", "data": { "state": "RUNNING", "jobid": 81204, "outputs": ["matrix"], "exit_code": null, "reason": null } },
+    { "id": "baseline", "data": { "state": "FAILED", "jobid": 81205, "outputs": [], "exit_code": 1, "reason": "NonZeroExitCode" } },
+    { "id": "notify_failure", "data": { "state": "RUNNING", "jobid": 81206, "outputs": [], "exit_code": null, "reason": null } },
+    { "id": "model", "data": { "state": "PENDING", "jobid": 81207, "outputs": ["fit"], "exit_code": null, "reason": "Dependency" } },
+    { "id": "stats", "data": { "state": "PENDING", "jobid": 81208, "outputs": [], "exit_code": null, "reason": "Dependency" } },
+    { "id": "report", "data": { "state": "PENDING", "jobid": null, "outputs": [], "exit_code": null, "reason": null } },
+    { "id": "cleanup", "data": { "state": "CANCELLED", "jobid": 81209, "outputs": [], "exit_code": null, "reason": "Cancelled by user" } },
+    { "id": "archive", "data": { "state": "SKIPPED", "jobid": null, "outputs": [], "exit_code": null, "reason": null } }
+  ],
+  "edges": [
+    { "id": "fetch->validate", "source": "fetch", "target": "validate", "kind": "afterok" },
+    { "id": "fetch.raw->clean.raw", "source": "fetch", "sourceHandle": "raw", "target": "clean", "targetHandle": "raw", "kind": "data" },
+    { "id": "validate->clean", "source": "validate", "target": "clean", "kind": "afterok" },
+    { "id": "clean.rates->features.rates", "source": "clean", "sourceHandle": "rates", "target": "features", "targetHandle": "rates", "kind": "data" },
+    { "id": "clean->baseline", "source": "clean", "target": "baseline", "kind": "afterok" },
+    { "id": "baseline->notify_failure", "source": "baseline", "target": "notify_failure", "kind": "afternotok" },
+    { "id": "features.matrix->model.matrix", "source": "features", "sourceHandle": "matrix", "target": "model", "targetHandle": "matrix", "kind": "data" },
+    { "id": "baseline->model", "source": "baseline", "target": "model", "kind": "afterany" },
+    { "id": "features->stats", "source": "features", "target": "stats", "kind": "afterok" },
+    { "id": "model.fit->report.fit", "source": "model", "sourceHandle": "fit", "target": "report", "targetHandle": "fit", "kind": "data" },
+    { "id": "stats->report", "source": "stats", "target": "report", "kind": "afterok" },
+    { "id": "report->cleanup", "source": "report", "target": "cleanup", "kind": "afterany" },
+    { "id": "cleanup->archive", "source": "cleanup", "target": "archive", "kind": "afterok" }
+  ]
+}

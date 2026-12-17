@@ -1,0 +1,34 @@
+name: ci
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    env:
+      ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - name: Types and tests
+        run: npm run typecheck && npm test
+      - name: The vendored client is the pinned catena's
+        run: node scripts/sync-client.mjs --check
+      - name: The pinned catena is inside the supported range
+        run: node scripts/versions.mjs
+      - name: Build
+        run: npm run build
+      - name: The pinned catena has a frozen build for every target
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          v=$(node -p 'require("./package.json").catena.version')
+          assets=$(gh api "repos/c-demone/catena-py/releases/tags/v$v" --jq '.assets[].name')
+          for t in linux-x64.tar.gz darwin-arm64.tar.gz darwin-x64.tar.gz win-x64.zip; do
+            echo "$assets" | grep -qx "catena-sidecar-$v-$t" || { echo "::error::catena $v's release has no catena-sidecar-$v-$t"; exit 1; }
+          done
+          echo "catena $v: all four frozen builds are on its release"

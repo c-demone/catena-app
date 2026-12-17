@@ -1,0 +1,94 @@
+{
+  "name": "catena-app",
+  "productName": "catena",
+  "version": "0.1.0",
+  "description": "catena's desktop app: pick a cluster, run pipelines and watch them live",
+  "author": "c-demone <c.demone@hotmail.com>",
+  "license": "AGPL-3.0-or-later",
+  "homepage": "https://c-demone.github.io/catena-py/app/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/c-demone/catena-app.git"
+  },
+  "private": true,
+  "main": "dist-electron/electron/main.js",
+  "catena": {
+    "version": "0.6.2",
+    "supports": ">=0.6.2 <0.7.0"
+  },
+  "scripts": {
+    "dev": "npm run build:electron && concurrently -k \"vite\" \"wait-on tcp:5173 && cross-env CATENA_APP_DEV=http://localhost:5173 electron .\"",
+    "build": "npm run build:electron && vite build",
+    "build:electron": "tsc -p tsconfig.electron.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.electron.json --noEmit",
+    "test": "vitest run",
+    "check": "npm run typecheck && npm test && node scripts/sync-client.mjs --check && node scripts/versions.mjs",
+    "sync-client": "node scripts/sync-client.mjs",
+    "sidecar": "node scripts/fetch-sidecar.mjs",
+    "dist": "npm run build && electron-builder"
+  },
+  "dependencies": {
+    "semver": "^7.7.3"
+  },
+  "devDependencies": {
+    "@c-demone/canvas": "^0.1.0",
+    "@fontsource/inter": "^5.3.2",
+    "@fontsource/jetbrains-mono": "^5.3.1",
+    "@types/node": "^22.19.0",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@types/semver": "^7.7.1",
+    "@vitejs/plugin-react": "^5.2.0",
+    "@xyflow/react": "^13.1.0",
+    "concurrently": "^9.2.1",
+    "cross-env": "^10.1.0",
+    "electron": "^45.8.1",
+    "electron-builder": "^26.18.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "typescript": "~5.9.3",
+    "vite": "^7.3.8",
+    "vitest": "^5.1.2",
+    "wait-on": "^9.0.0",
+    "zustand": "^5.1.0"
+  },
+  "build": {
+    "appId": "io.github.c-demone.catena",
+    "productName": "catena",
+    "directories": {
+      "output": "release",
+      "buildResources": "build"
+    },
+    "files": [
+      "dist/**",
+      "dist-electron/**",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "sidecar/catena",
+        "to": "catena"
+      }
+    ],
+    "mac": {
+      "category": "public.app-category.developer-tools",
+      "target": [
+        "dmg",
+        "zip"
+      ]
+    },
+    "win": {
+      "target": [
+        "nsis"
+      ]
+    },
+    "linux": {
+      "target": [
+        "AppImage",
+        "deb"
+      ],
+      "category": "Development"
+    },
+    "publish": null
+  }
+}
