@@ -24,6 +24,7 @@
     "test": "vitest run",
     "check": "npm run typecheck && npm test && node scripts/sync-client.mjs --check && node scripts/versions.mjs",
     "sync-client": "node scripts/sync-client.mjs",
+    "bump-catena": "node scripts/bump-catena.mjs",
     "sidecar": "node scripts/fetch-sidecar.mjs",
     "dist": "npm run build && electron-builder"
   },
