@@ -1,0 +1,8 @@
+node_modules/
+dist/
+dist-electron/
+release/
+sidecar/
+*.log
+.DS_Store
+.env.local

@@ -1,0 +1,83 @@
+# On a tag v<version>: installers for each OS, each with the pinned catena inside.
+# The builds are not code-signed yet: macOS and Windows warn the first time.
+name: release
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    env:
+      ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run check
+
+  build:
+    needs: check
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-latest, target: linux-x64, args: --linux --x64 }
+          - { os: macos-15, target: darwin-arm64, args: --mac --arm64 }
+          - { os: macos-15-intel, target: darwin-x64, args: --mac --x64 }
+          - { os: windows-latest, target: win-x64, args: --win --x64 }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - name: The pinned catena, checked against its release's checksums
+        run: node scripts/fetch-sidecar.mjs --target ${{ matrix.target }}
+      - name: The bundled catena starts
+        shell: bash
+        run: |
+          exe=sidecar/catena/catena; [ "$RUNNER_OS" = Windows ] && exe=sidecar/catena/catena.exe
+          "$exe" version
+      - run: npm run build
+      - name: Installers
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
+        run: npx electron-builder ${{ matrix.args }} --publish never
+      - uses: actions/upload-artifact@v4
+        with:
+          name: app-${{ matrix.target }}
+          path: |
+            release/*.dmg
+            release/*.zip
+            release/*.exe
+            release/*.AppImage
+            release/*.deb
+          if-no-files-found: error
+
+  publish:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { pattern: app-*, path: dist, merge-multiple: true }
+      - name: Checksums
+        run: cd dist && sha256sum * > SHA256SUMS.txt && cat SHA256SUMS.txt
+      - name: Release notes from CHANGELOG.md
+        run: |
+          v="${GITHUB_REF_NAME#v}"
+          awk -v v="$v" '$0 ~ "^## "v" " {on=1; next} /^## / {on=0} on' CHANGELOG.md > notes.md
+          catena=$(node -p 'require("./package.json").catena.version')
+          printf '\nBundles catena %s.\n' "$catena" >> notes.md
+          cat notes.md
+      - name: Create the GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" dist/* --title "catena-app ${GITHUB_REF_NAME#v}" --notes-file notes.md
