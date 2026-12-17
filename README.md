@@ -1,3 +1,16 @@
+<p align="center">
+  <img src="build/icon.svg" width="96" alt="">
+</p>
+
+<p align="center">
+<a href="https://github.com/c-demone/catena-app/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/c-demone/catena-app/actions/workflows/ci.yml/badge.svg?branch=main"></a>
+<a href="https://github.com/c-demone/catena-app/releases"><img alt="Latest release" src="https://img.shields.io/github/v/release/c-demone/catena-app?sort=semver"></a>
+<a href="https://github.com/c-demone/catena-py"><img alt="Bundled catena" src="https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fc-demone%2Fcatena-app%2Fmain%2Fpackage.json&query=%24.catena.version&label=bundles%20catena&prefix=v&color=18c3ef"></a>
+<img alt="Platforms" src="https://img.shields.io/badge/platforms-macOS%20%7C%20Windows%20%7C%20Linux-213c5e">
+<a href="https://c-demone.github.io/catena-py/app/"><img alt="Docs" src="https://img.shields.io/badge/docs-catena--app-3b6496"></a>
+<a href="LICENSE"><img alt="License" src="https://img.shields.io/badge/license-AGPL--3.0-c0392b"></a>
+</p>
+
 # catena-app
 
 catena's desktop app: pick a cluster, run pipelines and watch them live. It carries
