@@ -1,4 +1,5 @@
-import { useEffect } from "react"
+import { useEffect, useState } from "react"
+import { Splash } from "./components/Loading"
 import { Nav } from "./components/Nav"
 import { Problem } from "./components/Problem"
 import { TopBar } from "./components/TopBar"
@@ -9,8 +10,11 @@ import { Runs } from "./pages/Runs"
 import { useApp } from "./store"
 
 export function App() {
-  const { boot, page, theme, opened, info, error, opening } = useApp()
+  const { boot, page, theme, opened, info, error, opening, booted, status } = useApp()
+  const [slow, setSlow] = useState(false)
   useEffect(() => { void boot() }, [boot])
+  // the first start of the bundled catena unpacks it, which takes a few seconds more
+  useEffect(() => { const t = setTimeout(() => setSlow(true), 8000); return () => clearTimeout(t) }, [])
   useEffect(() => { document.documentElement.dataset.theme = theme }, [theme])
 
   // Connections works whatever state the connection is in; the rest needs it open
@@ -23,6 +27,7 @@ export function App() {
 
   return (
     <div className={`app ${info?.platform === "darwin" ? "mac" : ""}`}>
+      {!booted && <Splash status={status} hint={slow ? "The first start takes a little longer." : null} />}
       <TopBar />
       <div className="body">
         <Nav />

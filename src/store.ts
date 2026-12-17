@@ -13,6 +13,10 @@ interface State {
   opened: Opened | null
   client: Catena | null
   opening: boolean
+  /** What the app is doing while it connects, for the loading screen. */
+  status: string
+  /** The first connection attempt has finished (the loading screen goes away). */
+  booted: boolean
   error: { code: ErrorCode | null; message: string } | null
   clusters: ClusterInfo[]
   /** The cluster picked in the top bar; "" = all clusters. */
@@ -41,6 +45,8 @@ export const useApp = create<State>((set, get) => ({
   opened: null,
   client: null,
   opening: false,
+  status: "Starting",
+  booted: false,
   error: null,
   clusters: [],
   cluster: "",
@@ -52,6 +58,7 @@ export const useApp = create<State>((set, get) => ({
     const active = connections.some((c) => c.id === get().active) ? get().active : "local"
     set({ info, connections })
     await get().open(active)
+    set({ booted: true })
   },
 
   async refreshConnections() {
@@ -61,7 +68,9 @@ export const useApp = create<State>((set, get) => ({
   async open(id) {
     clearTimeout(renewTimer)
     save("connection", id)
-    set({ active: id, opening: true, error: null, opened: null, client: null, clusters: [], cluster: saved(`cluster.${id}`, "") })
+    const conn = get().connections.find((c) => c.id === id)
+    const status = conn?.kind === "server" ? `Connecting to ${conn.name}` : "Starting catena"
+    set({ active: id, opening: true, status, error: null, opened: null, client: null, clusters: [], cluster: saved(`cluster.${id}`, "") })
     try {
       const opened = await bridge.open(id)
       if (get().active !== id) return

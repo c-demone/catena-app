@@ -140,5 +140,28 @@ dl.kv dd { margin: 0; overflow-wrap: anywhere; }
 .detail-pane { padding: 14px 16px; overflow: auto; height: 100%; }
 .detail-pane h2 { font-size: 15px; margin: 0 0 12px; display: flex; gap: 8px; align-items: center; }
 
-@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+@media (prefers-reduced-motion: reduce) { *:not(.helix) { animation: none !important; transition: none !important; } }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* loading screen: the mark's dots pulse in a wave along the strands */
+.helix { height: auto; max-width: 60vw; }
+.helix .d { transform-box: fill-box; transform-origin: center; animation: cx-flow 2.4s ease-in-out infinite; }
+.helix .cyan { fill: #18c3ef; } .helix .lred { fill: #fc3a31; } .helix .dred { fill: #c00000; } .helix .navy { fill: var(--navy-light); }
+[data-theme="light"] .helix .navy { fill: var(--navy); }
+@keyframes cx-flow { 0%, 100% { opacity: .35; transform: scale(.7); } 50% { opacity: 1; transform: scale(1.12); } }
+@keyframes cx-pulse { 50% { opacity: .45; } }
+@keyframes cx-blink { 50% { opacity: .35; } }
+.splash {
+  position: fixed; inset: 0; z-index: 100; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px;
+  background: var(--ground) radial-gradient(circle, var(--border) 1px, transparent 1px) 0 0 / 24px 24px;
+  -webkit-app-region: drag; user-select: none;
+}
+.splash .wordmark { font: 500 26px "JetBrains Mono", monospace; letter-spacing: .1em; color: var(--text); margin-top: -4px; }
+.splash .status { margin: 0; font: 11px "JetBrains Mono", monospace; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); animation: cx-blink 1.6s ease-in-out infinite; }
+.splash .hint { margin: -12px 0 0; font-size: 12px; color: var(--muted); }
+.connecting { display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 80px 20px; color: var(--muted); font-size: 13px; }
+@media (prefers-reduced-motion: reduce) {
+  .helix .d { animation: none !important; }
+  .helix { animation: cx-pulse 2.4s ease-in-out infinite !important; }
+  .splash .status { animation: none !important; }
+}

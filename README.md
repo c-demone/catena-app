@@ -20,7 +20,7 @@ Each catena-app release bundles one catena release and works with servers in a r
 catena versions. Both are in `package.json`:
 
 ```json
-"catena": { "version": "0.6.2", "supports": ">=0.6.2 <0.7.0" }
+"catena": { "version": "0.7.1", "supports": ">=0.6.2 <0.8.0" }
 ```
 
 CI keeps them together: the TypeScript client in `vendor/catena-client` must be that
@@ -33,7 +33,7 @@ outside.
 
 ```sh
 npm install
-pip install "catena[serve] @ git+https://github.com/c-demone/catena-py@v0.6.2"
+pip install "catena[serve] @ git+https://github.com/c-demone/catena-py@v0.7.1"
 npm run dev          # Vite + Electron; uses `catena` from PATH (or CATENA_BIN)
 npm run check        # types, tests, the vendored client, the version rules
 ```

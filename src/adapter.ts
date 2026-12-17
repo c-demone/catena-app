@@ -6,7 +6,7 @@ import type { DagNodeData, GraphEdge, GraphNode } from "../vendor/catena-client"
 const STATE: Record<string, Status> = {
   PENDING: "pending", CONFIGURING: "pending", REQUEUED: "pending", SUSPENDED: "pending",
   RUNNING: "running", COMPLETING: "running",
-  COMPLETED: "completed",
+  COMPLETED: "completed", REUSED: "completed",
   FAILED: "failed", TIMEOUT: "failed", OUT_OF_MEMORY: "failed", NODE_FAIL: "failed",
   BOOT_FAIL: "failed", DEADLINE: "failed", PREEMPTED: "failed",
   CANCELLED: "cancelled",
@@ -24,7 +24,7 @@ export function fromRun(dag: { nodes: GraphNode<Partial<DagNodeData>>[]; edges: 
       id: n.id,
       kind: "job",
       label: n.id,
-      subtitle: n.data?.jobid ? `#${n.data.jobid}` : n.data?.reason ?? undefined,
+      subtitle: subtitleOf(n.data),
       status: toStatus(n.data?.state) ?? "pending",
       data: n.data as Record<string, unknown>,
     })),
@@ -39,6 +39,17 @@ export function fromRun(dag: { nodes: GraphNode<Partial<DagNodeData>>[]; edges: 
         : `${e.target} runs ${e.kind ?? "afterok"} ${e.source}`,
     })),
   }
+}
+
+/** "#81204", "reused from 20261216-…", "3 of 8 tasks done" */
+function subtitleOf(d: Partial<DagNodeData> | undefined): string | undefined {
+  if (!d) return undefined
+  if (d.state === "REUSED") return d.reused_from ? `reused from ${d.reused_from}` : "reused"
+  if (d.array) {
+    const done = Object.entries(d.array.tasks ?? {}).filter(([s]) => toStatus(s) === "completed").reduce((n, [, c]) => n + c, 0)
+    return `${done} of ${d.array.count} tasks done`
+  }
+  return d.jobid ? `#${d.jobid}` : d.reason ?? undefined
 }
 
 /** afterok and data are solid; the conditional kinds dashed, singleton dotted. */

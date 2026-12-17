@@ -85,6 +85,15 @@ function Head({ id, run, onBack, active = 0 }: { id: string; run: RunSummary | n
   const [confirm, setConfirm] = useState(false)
   const [busy, setBusy] = useState(false)
   const [msg, setMsg] = useState<string | null>(null)
+  const retry = async () => {
+    if (!client) return
+    setBusy(true)
+    try {
+      const r = await client.retry(id)
+      useApp.getState().go({ name: "run", id: r.run_id })
+    } catch (e) { setMsg(String((e as Error).message)) }
+    setBusy(false)
+  }
   const cancel = async () => {
     if (!client) return
     setBusy(true)
@@ -108,6 +117,11 @@ function Head({ id, run, onBack, active = 0 }: { id: string; run: RunSummary | n
       )}
       {run && <span className="muted" style={{ fontSize: 13 }}>{duration((run.finished ?? Date.now() / 1000) - run.submitted)}</span>}
       {msg && <span className="muted" style={{ fontSize: 13 }}>{msg}</span>}
+      {run && (run.status === "FAILED" || run.status === "CANCELLED") && (
+        <button className="btn" disabled={busy} title="A new run of what didn't complete and everything after it; completed jobs are reused"
+          onClick={() => void retry()}>Retry</button>
+      )}
+      {run?.parent_run && <button className="crumb" style={{ fontSize: 13 }} onClick={() => useApp.getState().go({ name: "run", id: run.parent_run! })}>retry of {run.parent_run}</button>}
       {run && run.status === "RUNNING" && active > 0 && (confirm
         ? <span className="row">
             <span style={{ fontSize: 13 }}>Cancel every job that hasn't finished?</span>
@@ -149,6 +163,9 @@ function JobPanel({ run, job, state }: { run: string; job: string; state: string
           {d?.exit_code != null && <><dt>Exit code</dt><dd className={d.exit_code ? "s-failed" : undefined}>{d.exit_code}{d.signal ? ` (${d.signal})` : ""}</dd></>}
           {d?.usage?.peak_memory_mb != null && <><dt>Peak memory</dt><dd>{Math.round(d.usage.peak_memory_mb)} MB</dd></>}
           <dt>Depends on</dt><dd>{deps.length ? deps.join(", ") : "–"}</dd>
+          {d?.array_tasks && d.array_tasks.length > 0 && <><dt>Tasks</dt><dd>
+            {d.array_tasks.map((t) => <span key={t.index} title={`task ${t.index}: ${t.state ?? "not started"}`} style={{ marginRight: 4 }}><StatusMark state={t.state} /></span>)}
+          </dd></>}
           {Object.keys(info.inputs).length > 0 && <><dt>Reads</dt><dd className="mono">{Object.entries(info.inputs).map(([k, v]) => `${k} ← ${v}`).join("\n")}</dd></>}
           {info.outputs.length > 0 && <><dt>Writes</dt><dd className="mono">{info.outputs.join(", ")}</dd></>}
           {d?.working_directory && <><dt>Directory</dt><dd className="mono">{d.working_directory}</dd></>}

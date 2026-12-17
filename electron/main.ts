@@ -153,10 +153,13 @@ function createWindow() {
   const win = new BrowserWindow({
     width: 1360, height: 860, minWidth: 960, minHeight: 600,
     backgroundColor: "#0a0c10",
+    show: false,
     title: "catena",
     titleBarStyle: process.platform === "darwin" ? "hiddenInset" : "default",
     webPreferences: { preload: join(__dirname, "preload.js"), contextIsolation: true, sandbox: true },
   })
+  // shown once the first paint (the loading screen) is ready, so there's no blank flash
+  win.once("ready-to-show", () => win.show())
   // Links open in the browser, never inside the app
   win.webContents.setWindowOpenHandler(({ url }) => { void shell.openExternal(url); return { action: "deny" } })
   void win.loadURL(dev ?? `${ORIGIN}/index.html`)

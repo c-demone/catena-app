@@ -1,4 +1,4 @@
-// Vendored from c-demone/catena-py v0.6.2, clients/typescript/src/index.ts.
+// Vendored from c-demone/catena-py v0.7.1, clients/typescript/src/index.ts.
 // Don't edit: run `npm run sync-client` after changing the catena pin in package.json.
 // SPDX-FileCopyrightText: 2022-2026 Chris Demone
 // SPDX-License-Identifier: Apache-2.0
@@ -19,12 +19,15 @@ import type { components } from "./schema";
 
 export type ManifestIn = components["schemas"]["ManifestIn"];
 export type RunIn = components["schemas"]["RunIn"];
+export type RetryIn = components["schemas"]["RetryIn"];
 export type SessionIn = components["schemas"]["SessionIn"];
 
 export type JobState =
   | "PENDING" | "CONFIGURING" | "RUNNING" | "COMPLETING" | "COMPLETED"
   | "FAILED" | "TIMEOUT" | "OUT_OF_MEMORY" | "NODE_FAIL" | "CANCELLED"
-  | "SKIPPED" | "PREEMPTED" | string;
+  | "SKIPPED" | "PREEMPTED"
+  | "REUSED"                 // not run: outputs taken from an earlier run (reused_from)
+  | string;
 
 export type EdgeKind = "afterok" | "afterany" | "afternotok" | "after" | "aftercorr" | "singleton" | "data";
 
@@ -63,6 +66,7 @@ export interface RunSummary {
   submitted: number;          // epoch seconds
   finished: number | null;
   status: "RUNNING" | "COMPLETED" | "FAILED" | "CANCELLED" | "UNKNOWN";
+  parent_run: string | null;  // a retry or partial run: the run it reuses outputs from
   counts: Record<string, number>;
   refresh_error?: string;
 }
@@ -70,6 +74,9 @@ export interface RunSummary {
 export interface DagNodeData {
   state: JobState | null;
   jobid: string | null;
+  reused_from: string | null; // state REUSED: the run whose outputs this job uses
+  // a job array: its size and how many tasks are in each state
+  array: { count: number; tasks: Record<string, number> | null } | null;
   outputs: string[];
   exit_code: number | null;
   reason: string | null;
@@ -129,6 +136,17 @@ export interface JobDetails {
   account: string | null;
   usage: { cpu_seconds: number | null; peak_memory_mb: number | null; elapsed_seconds: number | null } | null;
   source: "scheduler" | "accounting";
+  array_tasks: ArrayTask[] | null;   // a job array: one entry per task
+}
+
+export interface ArrayTask {
+  index: number;
+  state: JobState | null;
+  exit_code: number | null;
+  job_id: number | string | null;
+  nodes: string | null;
+  start_time: number | null;
+  end_time: number | null;
 }
 
 export interface JobInfo {
@@ -347,6 +365,8 @@ export class Catena {
   submit(r: RunIn) { return this.req<RunSummary>("POST", "/runs", r); }
   run(id: string, refresh = true) { return this.req<RunDetail>("GET", `/runs/${id}?refresh=${refresh}`); }
   cancel(id: string) { return this.req<{ cancelled: string[] }>("POST", `/runs/${id}/cancel`); }
+  /** A new run of what didn't complete (and everything after it), reusing the rest. */
+  retry(id: string, r: RetryIn = {}) { return this.req<RunSummary>("POST", `/runs/${id}/retry`, r); }
   timeline(id: string) { return this.req<TimelineRow[]>("GET", `/runs/${id}/timeline`); }
   events(id: string, opts: { job?: string; after?: number } = {}) {
     const q = new URLSearchParams();
@@ -355,8 +375,10 @@ export class Catena {
     return this.req<RunEvent[]>("GET", `/runs/${id}/events?${q}`);
   }
   job(id: string, job: string) { return this.req<JobInfo>("GET", `/runs/${id}/jobs/${job}`); }
-  logs(id: string, job: string, stream: "out" | "err" = "out", offset = 0) {
-    return this.req<string>("GET", `/runs/${id}/jobs/${job}/logs?stream=${stream}&offset=${offset}`, undefined, true);
+  /** A job's log; for a job array, one task's (default: the first that failed, else the first). */
+  logs(id: string, job: string, stream: "out" | "err" = "out", offset = 0, task?: number) {
+    const t = task === undefined ? "" : `&task=${task}`;
+    return this.req<string>("GET", `/runs/${id}/jobs/${job}/logs?stream=${stream}&offset=${offset}${t}`, undefined, true);
   }
   outputs(id: string) { return this.req<OutputInfo[]>("GET", `/runs/${id}/outputs`); }
   /** Resource samples of a job; pass the last sample's ts as `after` to get only new ones. */
@@ -384,8 +406,10 @@ export class Catena {
     return () => src.close();
   }
   watch(id: string, h: WatchHandlers) { return this.sse(`/runs/${id}/stream`, h as any); }
-  followLogs(id: string, job: string, onText: (text: string) => void, stream: "out" | "err" = "out") {
-    return this.sse(`/runs/${id}/jobs/${job}/logs/stream?stream=${stream}`, { log: (d) => onText(d.text) });
+  followLogs(id: string, job: string, onText: (text: string) => void, stream: "out" | "err" = "out",
+             task?: number) {
+    const t = task === undefined ? "" : `&task=${task}`;
+    return this.sse(`/runs/${id}/jobs/${job}/logs/stream?stream=${stream}${t}`, { log: (d) => onText(d.text) });
   }
 
   // code-server sessions on the cluster
