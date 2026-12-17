@@ -36,6 +36,7 @@ export function when(epoch: number | null | undefined, now = Date.now() / 1000):
 }
 
 const paths: Record<string, string> = {
+  projects: "M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM3 10h18",
   runs: "M4 6h16M4 12h10M4 18h6",
   clusters: "M6 4h12a2 2 0 0 1 2 2v2a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM6 14h12a2 2 0 0 1 2 2v2a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-2a2 2 0 0 1 2-2zM8 7h.01M8 17h.01",
   connections: "M7 7a4 4 0 0 1 4-4h2M17 17a4 4 0 0 1-4 4h-2M9 12h6M5 10l-2 2 2 2M19 10l2 2-2 2",
