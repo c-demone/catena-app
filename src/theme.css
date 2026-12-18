@@ -121,6 +121,15 @@ label.field .hint { font-size: 11px; }
 button.card.listitem { display: block; width: 100%; text-align: left; font: inherit; color: inherit; cursor: pointer; }
 button.card.listitem:hover { border-color: var(--navy-light); }
 button.card.listitem:disabled { cursor: default; opacity: .7; }
+/* a card that opens when clicked anywhere, with its own buttons above that */
+div.card.listitem { position: relative; }
+div.card.listitem:hover:not(.missing) { border-color: var(--navy-light); }
+div.card.listitem.missing { opacity: .7; }
+.card-open { position: absolute; inset: 0; border: 0; padding: 0; background: transparent; border-radius: inherit; cursor: pointer; }
+.card-open:disabled { cursor: default; }
+.card-open:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; }
+.card-action { position: relative; z-index: 1; }
+.card-action .btn { padding: 3px 12px; font-size: 12px; }
 .card-code { margin-top: 12px; padding: 12px; border-radius: 8px; background: var(--ground); border: 1px solid var(--border); max-height: 420px; overflow: auto; }
 .card h2 { font-size: 15px; margin: 0; font-weight: 600; }
 .card h3 { font-size: 13px; margin: 18px 0 10px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }

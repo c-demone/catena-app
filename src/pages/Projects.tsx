@@ -120,16 +120,20 @@ export function Projects() {
           )}
           <div className="cards">
           {list?.map((p) => (
-            <button key={p.path} className="card listitem" onClick={() => open(p)} disabled={p.missing}>
+            // the whole card opens the project; the Run button sits above that
+            <div key={p.path} className={`card listitem ${p.missing ? "missing" : ""}`}>
+              <button className="card-open" onClick={() => open(p)} disabled={p.missing} aria-label={`Open ${p.name}`} />
               <div className="row">
                 <h2>{p.name}</h2>
                 {p.missing && <span className="chip">moved or deleted</span>}
                 {!p.missing && !p.manifest && <span className="chip">no catena.yml</span>}
+                <span style={{ flex: 1 }} />
+                {!p.missing && p.manifest && <RunNow project={p} />}
               </div>
               <div className="muted mono" style={{ fontSize: 12, marginTop: 6, overflowWrap: "anywhere" }}>{p.path}</div>
               {!p.missing && <div style={{ fontSize: 13, marginTop: 6 }}>{gitLine(p)}</div>}
               {!p.missing && p.manifest && <LastRun r={runs.get(p.manifest)?.[0]} />}
-            </button>
+            </div>
           ))}
           </div>
         </div>
@@ -196,6 +200,40 @@ export function ProjectView({ path }: { path: string }) {
   )
 }
 
+/**
+ * Run a project's manifest from its card, as it is on disk, on the cluster last picked in
+ * its editor (else the manifest's own), then open the run monitor. On this computer only:
+ * a team server can't read the project's folder.
+ */
+function RunNow({ project }: { project: Project }) {
+  const { client, opened, clusters, go } = useApp()
+  const [busy, setBusy] = useState(false)
+  const [err, setErr] = useState<string | null>(null)
+  if (opened?.connection.kind !== "local" || !project.manifest) return null
+  const picked = localStorage.getItem(`catena.runOn.${project.path}`) ?? ""
+  const cluster = clusters.some((c) => c.name === picked) ? picked : ""
+  const start = async () => {
+    if (!client) return
+    setBusy(true); setErr(null)
+    try {
+      const run = await client.submit({ path: project.manifest!, downstream: false, ...(cluster ? { cluster } : {}) })
+      go({ name: "run", id: run.run_id })
+    } catch (e) {
+      setErr(e instanceof CatenaError ? e.message : String((e as Error).message ?? e))
+      setBusy(false)
+    }
+  }
+  return (
+    <span className="card-action">
+      <button className="btn" disabled={busy || !client} onClick={() => void start()}
+        title={`Run ${fileName(project.manifest)} as saved${cluster ? ` on ${cluster}` : " on the cluster it names"}`}>
+        <Busy busy={busy} idle={cluster ? `Run on ${cluster}` : "Run"} working="Starting" />
+      </button>
+      {err && <span className="run-note bad" role="alert">{err}</span>}
+    </span>
+  )
+}
+
 function RunsCard({ runs }: { runs: Listed[] }) {
   const { go, opened } = useApp()
   return (
@@ -204,7 +242,7 @@ function RunsCard({ runs }: { runs: Listed[] }) {
       {opened?.connection.kind !== "local"
         ? <p className="muted" style={{ fontSize: 13 }}>Runs of this folder show when you're connected to this computer.</p>
         : runs.length === 0
-          ? <p className="muted" style={{ fontSize: 13 }}>No runs yet. From a terminal in this folder: <span className="mono">catena run catena.yml</span></p>
+          ? <p className="muted" style={{ fontSize: 13 }}>No runs yet. Press <b>Run</b> above the editor, or from a terminal in this folder: <span className="mono">catena run catena.yml</span></p>
           : <div className="runrows">
               {runs.slice(0, 6).map((r) => (
                 <button key={r.run_id} className="runrow" onClick={() => go({ name: "run", id: r.run_id })}>
