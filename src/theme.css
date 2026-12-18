@@ -74,10 +74,15 @@ a { color: var(--accent-text); }
 /* Pages that fill the content area. They size to the area, not the window (container
    queries), so a panel opening on the right reflows them like a narrower window would. */
 .wide { max-width: 1440px; }
-.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 12px; align-items: stretch; }
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 12px; align-items: stretch; }
 .split { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; align-items: start; }
 @container main (min-width: 980px) { .split { grid-template-columns: minmax(0, 1fr) minmax(300px, 380px); } }
 .cards > .card + .card, .split .card + .card, .split > * + * { margin-top: 0; }
+.cards.top { align-items: start; }
+.wide > .cards + p { margin-top: 20px; }
+/* Lists: columns that matter least give way first when the content area narrows. */
+table.list td.jobs { width: 240px; }
+@container main (max-width: 760px) { table.list .opt { display: none; } table.list td.jobs { width: 160px; } }
 .stack { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
 .stack > .card + .card { margin-top: 0; }
 .wide > .banner, .wide > form.card { margin-bottom: 12px; }
@@ -167,8 +172,8 @@ button.runrow:hover { background: var(--surface-2); }
 
 /* connection test */
 .steps { list-style: none; margin: 12px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
-.steps li { display: grid; grid-template-columns: 20px 150px 1fr; gap: 8px; font-size: 13px; }
-.steps .detail { color: var(--muted); overflow-wrap: anywhere; }
+.steps li { display: grid; grid-template-columns: 20px minmax(90px, max-content) 1fr; gap: 8px; font-size: 13px; }
+.steps .detail { color: var(--muted); overflow-wrap: break-word; min-width: 0; }
 
 /* run monitor */
 .monitor { flex: 1; min-height: 0; display: flex; }

@@ -27,7 +27,7 @@ export function Clusters() {
         {!editing && <button className="btn primary" onClick={() => setEditing({ draft: { ...BLANK }, isNew: true })}>Add cluster</button>}
       </div>
       <div className="scroll">
-        <div className="narrow">
+        <div className="wide">
           {editing && client && (
             <ClusterForm key={editing.draft.name || "new"} initial={editing.draft} isNew={editing.isNew}
               onDone={async (name) => { setEditing(null); await loadClusters(); if (name) setCluster(name) }} />
@@ -38,10 +38,14 @@ export function Clusters() {
               <p>Add the Slurm cluster you run on: its slurmrestd address and how to sign in. The connection test tells you what's missing.</p>
             </div>
           )}
-          {clusters.map((c) => (
-            <ClusterCard key={c.name} c={c} picked={c.name === cluster}
-              onEdit={() => setEditing({ draft: { ...BLANK, ...(c as unknown as Draft) }, isNew: false })} />
-          ))}
+          {clusters.length > 0 && (
+            <div className="cards top">
+              {clusters.map((c) => (
+                <ClusterCard key={c.name} c={c} picked={c.name === cluster}
+                  onEdit={() => setEditing({ draft: { ...BLANK, ...(c as unknown as Draft) }, isNew: false })} />
+              ))}
+            </div>
+          )}
         </div>
       </div>
     </>
@@ -70,6 +74,7 @@ function ClusterCard({ c, picked, onEdit }: { c: ClusterInfo; picked: boolean; o
   const cred = credentialText(c)
   const team = opened?.connection.kind === "server"
   const p = c as ClusterInfo & ClusterProfile
+  const canToken = c.backend === "slurm" && !team && p.auth !== "scontrol"
 
   const act = async (what: string, fn: () => Promise<unknown>) => {
     setBusy(what); setMsg(null)
@@ -83,11 +88,6 @@ function ClusterCard({ c, picked, onEdit }: { c: ClusterInfo; picked: boolean; o
         <span className={`dot ${cred.dot}`} aria-hidden="true" />
         <h2>{c.name}</h2>
         {picked && <span className="chip">picked</span>}
-        <span className="spacer" style={{ flex: 1 }} />
-        <button className="btn" disabled={!!busy} onClick={() => void act("test", async () => setTest(await client!.testCluster(c.name)))}>
-          <Busy busy={busy === "test"} idle="Test connection" working="Testing" />
-        </button>
-        <button className="btn" onClick={onEdit}>Edit</button>
       </div>
       <div className="muted mono" style={{ fontSize: 12, marginTop: 6 }}>
         {p.api_host ? `${p.api_proto ?? "http"}://${p.api_host}:${p.api_port ?? 6820}` : "this computer"}
@@ -108,38 +108,42 @@ function ClusterCard({ c, picked, onEdit }: { c: ClusterInfo; picked: boolean; o
         </button>
       )}
 
-      {c.backend === "slurm" && !team && p.auth !== "scontrol" && (
-        token === null
-          ? <div className="row" style={{ marginTop: 12 }}>
-              <button className="btn" onClick={() => setToken("")}>{c.credential.stored ? "Replace token" : "Add token"}</button>
-              {c.credential.stored && <button className="btn" disabled={!!busy}
-                onClick={() => void act("forget", async () => { await client!.forgetClusterToken(c.name); await loadClusters() })}>Forget token</button>}
-            </div>
-          : <div style={{ marginTop: 12 }}>
-              <label className="field">
-                {p.auth === "oidc" ? "Sign-in token from your identity provider" : "Slurm token: the output of scontrol token on the cluster"}
-                <textarea rows={3} value={token} onChange={(e) => setToken(e.target.value)} placeholder="SLURM_JWT=eyJ…" spellCheck={false} />
-              </label>
-              <div className="row" style={{ marginTop: 8 }}>
-                <button className="btn primary" disabled={!token.trim() || !!busy}
-                  onClick={() => void act("token", async () => { await client!.storeClusterToken(c.name, token); setToken(null); await loadClusters() })}>
-                  Keep in the keychain
-                </button>
-                <button className="btn" onClick={() => setToken(null)}>Cancel</button>
-              </div>
-            </div>
+      {token !== null && (
+        <div style={{ marginTop: 12 }}>
+          <label className="field">
+            {p.auth === "oidc" ? "Sign-in token from your identity provider" : "Slurm token: the output of scontrol token on the cluster"}
+            <textarea rows={3} value={token} onChange={(e) => setToken(e.target.value)} placeholder="SLURM_JWT=eyJ…" spellCheck={false} autoFocus />
+          </label>
+          <div className="row" style={{ marginTop: 8 }}>
+            <button className="btn primary" disabled={!token.trim() || !!busy}
+              onClick={() => void act("token", async () => { await client!.storeClusterToken(c.name, token); setToken(null); await loadClusters() })}>
+              Keep in the keychain
+            </button>
+            <button className="btn" onClick={() => setToken(null)}>Cancel</button>
+          </div>
+        </div>
       )}
       {team && c.backend === "slurm" && <p className="muted" style={{ fontSize: 12, margin: "10px 0 0" }}>On a team server, jobs run as your own Slurm account; your administrator manages this cluster.</p>}
 
       {msg && <div className="banner bad" style={{ marginTop: 12 }}><span className="s-failed">×</span>{msg}</div>}
 
-      <div style={{ marginTop: 12 }}>
-        {confirmRemove
-          ? <span className="row"><span style={{ fontSize: 13 }}>Remove {c.name}? Its runs stay in the list.</span>
-              <button className="btn danger" onClick={() => void act("remove", async () => { await client!.removeCluster(c.name); await loadClusters() })}>Remove</button>
-              <button className="btn" onClick={() => setConfirmRemove(false)}>Keep</button></span>
-          : <button className="link" style={{ fontSize: 12, color: "var(--muted)" }} onClick={() => setConfirmRemove(true)}>Remove cluster</button>}
-      </div>
+      {confirmRemove
+        ? <div className="row" style={{ marginTop: 14, flexWrap: "wrap" }}>
+            <span style={{ fontSize: 13 }}>Remove {c.name}? Its runs stay in the list.</span>
+            <button className="btn danger" onClick={() => void act("remove", async () => { await client!.removeCluster(c.name); await loadClusters() })}>Remove</button>
+            <button className="btn" onClick={() => setConfirmRemove(false)}>Keep</button>
+          </div>
+        : <div className="row" style={{ marginTop: 14, flexWrap: "wrap" }}>
+            <button className="btn" disabled={!!busy} onClick={() => void act("test", async () => setTest(await client!.testCluster(c.name)))}>
+              <Busy busy={busy === "test"} idle="Test connection" working="Testing" />
+            </button>
+            <button className="btn" onClick={onEdit}>Edit</button>
+            {canToken && token === null && <button className="btn" onClick={() => setToken("")}>{c.credential.stored ? "Replace token" : "Add token"}</button>}
+            {canToken && token === null && c.credential.stored && <button className="btn" disabled={!!busy}
+              onClick={() => void act("forget", async () => { await client!.forgetClusterToken(c.name); await loadClusters() })}>Forget token</button>}
+            <span style={{ flex: 1 }} />
+            <button className="link" style={{ fontSize: 12, color: "var(--muted)" }} onClick={() => setConfirmRemove(true)}>Remove</button>
+          </div>}
     </div>
   )
 }
