@@ -11,6 +11,9 @@
 - Files and editing in a project: a file tree (new file, new folder, rename, move to the bin) and the Monaco editor with tabs, colouring for Python, R, Julia, bash, YAML, SQL and more, find and replace, and save with Ctrl/Cmd+S; unsaved files are marked in the tab and the tree, and kept while the app runs. `catena.yml` opens first and is checked by catena as you type. The editor loads when a project opens, so the app starts as fast as before
 - catena's own file and folder icons (the design system's Files group: 46 icons, 16 px) in the tree and on editor tabs: languages by their letters, pictures for the manifest, notebooks, tables, columnar data, Lux objects, logs, containers and more, and folders with a role badge (data, src, scripts, notebooks, tests, docs, outputs, lux, config, git)
 
+### Changed
+- Bundles catena 0.7.2 (was 0.7.1)
+
 ## 0.1.0 – 2026-12-17
 
 The first release. Bundles catena 0.7.1; works with servers running catena 0.6.2 up to 0.8.

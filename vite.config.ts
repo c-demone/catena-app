@@ -24,5 +24,5 @@ export default defineConfig(({ command }) => ({
   ] },
   optimizeDeps: { exclude: ["monaco-editor"], entries: ["index.html", "src/pages/Workspace.tsx"] },
   build: { outDir: "dist", emptyOutDir: true },
-  test: { include: ["src/**/*.test.ts", "shared/**/*.test.ts", "electron/**/*.test.ts"] },
+  test: { include: ["src/**/*.test.ts", "shared/**/*.test.ts", "electron/**/*.test.ts", "scripts/**/*.test.mjs"] },
 }))
