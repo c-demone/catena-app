@@ -1,0 +1,81 @@
+# Keeps the bundled catena current: when catena publishes a release with a frozen build
+# for every target, open a pull request that moves the pin, the vendored client and the
+# changelog to it. Runs daily, by hand (optionally for a given version), or when catena's
+# release workflow sends a `catena-release` repository_dispatch.
+#
+# Pull requests opened with the default GITHUB_TOKEN don't start other workflows, so CI
+# wouldn't run on them. With a BUMP_TOKEN secret (a fine-grained token with contents and
+# pull-requests write on this repository) they do; without it, the checks below run here
+# instead, and closing and reopening the pull request starts CI.
+name: bump catena
+on:
+  schedule:
+    - cron: "17 11 * * *"
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "catena version to bundle (empty: the newest release with every frozen build)"
+        required: false
+  repository_dispatch:
+    types: [catena-release]
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: bump-catena
+  cancel-in-progress: false
+
+jobs:
+  bump:
+    runs-on: ubuntu-latest
+    env:
+      ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
+      GH_TOKEN: ${{ secrets.BUMP_TOKEN || github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          token: ${{ secrets.BUMP_TOKEN || github.token }}
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+
+      - name: Move the pin
+        id: bump
+        env:
+          VERSION: ${{ inputs.version || github.event.client_payload.version }}
+        run: node scripts/bump-catena.mjs ${VERSION:+--to "$VERSION"}
+
+      - name: Skip if a pull request for this version is open
+        id: open
+        if: steps.bump.outputs.changed == 'true'
+        env:
+          BRANCH: bump-catena-${{ steps.bump.outputs.version }}
+        run: |
+          n=$(gh pr list --head "$BRANCH" --state open --json number --jq length)
+          echo "exists=$([ "$n" -gt 0 ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+
+      - name: Check
+        if: steps.bump.outputs.changed == 'true' && steps.open.outputs.exists == 'false'
+        run: npm run check && npm run build
+
+      - name: Open the pull request
+        if: steps.bump.outputs.changed == 'true' && steps.open.outputs.exists == 'false'
+        env:
+          VERSION: ${{ steps.bump.outputs.version }}
+          PREVIOUS: ${{ steps.bump.outputs.previous }}
+          SUPPORTS: ${{ steps.bump.outputs.supports }}
+        run: |
+          branch="bump-catena-$VERSION"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898099+github-actions[bot]@users.noreply.github.com"
+          git switch -c "$branch"
+          git add package.json vendor/catena-client CHANGELOG.md
+          git commit -m "Bundle catena $VERSION"
+          git push --force -u origin "$branch"
+          gh pr create --base main --head "$branch" \
+            --title "Bundle catena $VERSION" \
+            --body "Moves the bundled catena from $PREVIOUS to [$VERSION](https://github.com/c-demone/catena-py/releases/tag/v$VERSION): the pin in \`package.json\`, the vendored TypeScript client and the changelog. Servers supported: \`$SUPPORTS\`.
+
+          Opened by the *bump catena* workflow, which ran \`npm run check\` and \`npm run build\` on this change. Read catena's [changelog](https://github.com/c-demone/catena-py/blob/main/CHANGELOG.md) for what the app could start using."
