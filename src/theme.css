@@ -248,6 +248,14 @@ dl.kv dd { margin: 0; overflow-wrap: anywhere; }
 .ws-tab-close:hover { background: var(--surface-2); }
 .ws-monaco { flex: 1; min-height: 0; }
 
+/* Run from the editor: cluster picker and Run, at the right of the tab bar. */
+.run-control { display: flex; align-items: center; gap: 6px; flex: none; margin-left: 8px; position: relative; }
+.run-control .btn { padding: 3px 12px; font-size: 12px; }
+.run-on { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); }
+.run-on select { font-size: 12px; padding: 2px 6px; max-width: 220px; }
+.run-note { position: absolute; top: calc(100% + 6px); right: 0; z-index: 5; max-width: 420px; padding: 6px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); font-size: 12px; white-space: normal; }
+.run-note.bad { border-color: color-mix(in srgb, var(--failed) 45%, var(--border)); color: var(--text); }
+
 /* The pipeline editor: canvas beside the YAML. */
 .seg-toggle { display: inline-flex; margin: 0 8px; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; flex: none; align-self: center; }
 .seg-toggle button { border: 0; background: transparent; color: var(--muted); font: inherit; font-size: 12px; padding: 4px 10px; cursor: pointer; }

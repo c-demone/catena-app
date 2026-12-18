@@ -140,3 +140,12 @@ describe("pipeline manifest", () => {
     expect(envName("IN", "rates")).toBe("LUX_IN_RATES")
   })
 })
+
+import { manifestCluster } from "./pipeline/manifest"
+describe("run control", () => {
+  it("reads the manifest's own cluster", () => {
+    expect(manifestCluster("version: 1.0\ncluster_profile: hpc  # site\njobs: []")).toBe("hpc")
+    expect(manifestCluster("cluster_profile: 'local'\n")).toBe("local")
+    expect(manifestCluster("jobs: []")).toBeNull()
+  })
+})
