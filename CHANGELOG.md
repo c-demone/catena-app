@@ -8,6 +8,7 @@
 - Validate a project's manifest with the open catena
 - Progress in the style of Rubix: a bar under the run monitor's header ("Running 2 of 4 jobs · 1/4 · 25%") that fills cyan to violet while the run works, shows running jobs as moving stripes and turns green when it's done; compact bars in the runs list and on each project's card and Runs list; a spinner for running runs and on buttons while they work. Still when the system asks for reduced motion
 - A project's page lists its runs, and its card shows the last one
+- Files and editing in a project: a file tree (new file, new folder, rename, move to the bin) and the Monaco editor with tabs, colouring for Python, R, Julia, bash, YAML, SQL and more, find and replace, and save with Ctrl/Cmd+S; unsaved files are marked in the tab and the tree, and kept while the app runs. `catena.yml` opens first and is checked by catena as you type. The editor loads when a project opens, so the app starts as fast as before
 
 ## 0.1.0 – 2026-12-17
 

@@ -1,13 +1,17 @@
 // Projects: folders on this computer with a catena.yml. Start one in seconds; git is
 // optional until you want history or to share it, and then the app sets it up.
-import { useEffect, useState } from "react"
+import { lazy, Suspense, useEffect, useState } from "react"
 import { errorCode, type Project } from "../../shared/bridge"
 import { CatenaError } from "../../vendor/catena-client"
 import { bridge } from "../bridge"
-import { Busy } from "../components/progress"
+import { Boundary } from "../components/Boundary"
+import { Busy, Spinner } from "../components/progress"
 import { when } from "../components/ui"
 import { useApp } from "../store"
 import { Jobs, RunMark, type Listed } from "./Runs"
+
+// the editor (Monaco) loads when a project opens, not when the app starts
+const Workspace = lazy(() => import("./Workspace").then((m) => ({ default: m.Workspace })))
 
 type Problem = { code: string | null; message: string } | null
 
@@ -135,18 +139,15 @@ export function Projects() {
 }
 
 export function ProjectView({ path }: { path: string }) {
-  const { go, client, opened } = useApp()
+  const { go } = useApp()
   const [p, setP] = useState<Project | null>(null)
-  const [yaml, setYaml] = useState<string | null>(null)
   const [err, setErr] = useState<Problem>(null)
   const [busy, setBusy] = useState<string | null>(null)
-  const [check, setCheck] = useState<{ ok: boolean; text: string } | null>(null)
   const runs = useProjectRuns()
 
   const load = async (fresh?: Project) => {
     const proj = fresh ?? await bridge.project(path)
     setP(proj)
-    setYaml(proj.manifest ? await bridge.readManifest(path) : null)
   }
   useEffect(() => { setErr(null); load().catch((e) => setErr(problem(e))) }, [path])
 
@@ -155,14 +156,6 @@ export function ProjectView({ path }: { path: string }) {
     try { const r = await fn(); if (r) await load(r) } catch (e) { setErr(problem(e)) }
     setBusy(null)
   }
-
-  const validate = () => act("validate", async () => {
-    setCheck(null)
-    // the catena on this computer reads the file (scripts resolve next to it); a team server gets the text
-    const local = opened?.connection.kind === "local"
-    const r = await client!.validate(local ? { path: p!.manifest! } : { yaml: yaml ?? "" })
-    setCheck(r.ok ? { ok: true, text: `Valid: ${r.jobs} job${r.jobs === 1 ? "" : "s"}` } : { ok: false, text: r.error ?? "Not valid" })
-  })
 
   return (
     <>
@@ -182,22 +175,11 @@ export function ProjectView({ path }: { path: string }) {
             </div>
           )}
           {p && !p.missing && <div className="split">
-            <div className="card">
-              <div className="row">
-                <h2>Pipeline</h2>
-                {p.manifest && <span className="muted mono" style={{ fontSize: 12 }}>{fileName(p.manifest)}</span>}
-                <span className="spacer" style={{ flex: 1 }} />
-                {p.manifest && (
-                  <button className="btn" disabled={!client || !!busy} onClick={() => void validate()}
-                    title={client ? undefined : "Connect to catena to check the manifest"}>
-                    <Busy busy={busy === "validate"} idle="Validate" working="Checking" />
-                  </button>
-                )}
-              </div>
-              {check && <div className={`banner ${check.ok ? "" : "bad"}`} style={{ marginTop: 12 }}>{check.text}</div>}
+            <div className="card ws-card">
               {p.manifest
-                ? <pre className="logtext card-code">{yaml}</pre>
+                ? <Boundary what="editor"><Suspense fallback={<div className="empty"><Spinner label="Loading the editor" /> Loading the editor…</div>}><Workspace p={p} /></Suspense></Boundary>
                 : <>
+                    <h2>Pipeline</h2>
                     <p className="muted" style={{ fontSize: 13 }}>This folder has no <span className="mono">catena.yml</span> yet.</p>
                     <button className="btn primary" disabled={!!busy} onClick={() => void act("starter", () => bridge.addManifest(path))}>Add a starter catena.yml</button>
                   </>}

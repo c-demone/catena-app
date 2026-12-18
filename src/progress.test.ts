@@ -23,3 +23,11 @@ describe("headline", () => {
     expect(headline(tally(["COMPLETED"]), "COMPLETED")).toBe("Finished")
   })
 })
+
+import { tidy } from "./editor/messages"
+describe("manifest check messages", () => {
+  it("name the manifest, not catena's temporary file", () => {
+    expect(tidy('mapping values are not allowed here in "/tmp/demo/.catena-api-x1y2.yml", line 19', "catena.yml"))
+      .toBe("mapping values are not allowed here in catena.yml, line 19")
+  })
+})
