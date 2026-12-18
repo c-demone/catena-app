@@ -3,7 +3,8 @@
 import { Canvas, CanvasShell, createCanvasStore } from "@c-demone/canvas"
 import { useEffect, useMemo, useRef, useState } from "react"
 import type { JobInfo, RunDetail, RunEvent, RunSummary } from "../../vendor/catena-client"
-import { countStates, fromRun, registry, toStatus } from "../adapter"
+import { fromRun, registry, toStatus } from "../adapter"
+import { Progress, tally } from "../components/progress"
 import { duration, StatusMark, when } from "../components/ui"
 import { useApp } from "../store"
 
@@ -59,6 +60,7 @@ export function RunMonitor({ id }: { id: string }) {
   return (
     <>
       <Head id={id} run={run} onBack={() => go({ name: "runs" })} active={FINISHED.has(run.status) ? 0 : running} />
+      <div className="runbar"><Progress t={tally(Object.values(states))} status={run.status} /></div>
       {warning && <div className="banner warn" style={{ margin: "8px 20px 0" }}><span className="s-pending">!</span>{warning}</div>}
       <div className="monitor">
         <CanvasShell theme="catena" colorScheme={theme}
@@ -110,11 +112,6 @@ function Head({ id, run, onBack, active = 0 }: { id: string; run: RunSummary | n
       {run?.manifest && <span className="muted" style={{ fontSize: 13 }}>{run.manifest.split(/[\\/]/).pop()}</span>}
       {run && <span className="chip">{run.cluster_profile ?? run.profile}</span>}
       <span className="spacer" />
-      {run && (
-        <span className="counts" style={{ fontSize: 13 }}>
-          {countStates(run.counts).map(([s, n]) => <span key={s}><StatusMark status={s} /> {n} {s}</span>)}
-        </span>
-      )}
       {run && <span className="muted" style={{ fontSize: 13 }}>{duration((run.finished ?? Date.now() / 1000) - run.submitted)}</span>}
       {msg && <span className="muted" style={{ fontSize: 13 }}>{msg}</span>}
       {run && (run.status === "FAILED" || run.status === "CANCELLED") && (

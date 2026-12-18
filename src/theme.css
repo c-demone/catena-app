@@ -10,7 +10,7 @@
   --text: #e6eaf0; --muted: #8a9aab; --border: #1e2530; --header: #0f1622;
   --navy: #213c5e; --navy-light: #3b6496; --cyan: #18c3ef; --accent-text: #4fd3f5;
   --pending: #f2b84b; --running: #18c3ef; --completed: #5ccb8a; --failed: #f2777a; --cancelled: #d58ad9; --skipped: #7d8896;
-  --on-accent: #06080b;
+  --on-accent: #06080b; --violet: #8b6cff;
   color-scheme: dark;
 }
 [data-theme="light"] {
@@ -18,7 +18,7 @@
   --text: #0f1622; --muted: #4e5d6e; --border: #d0d8e4; --header: #213c5e;
   --accent-text: #0a7396;
   --pending: #8f5d00; --running: #0a7396; --completed: #1e7a45; --failed: #c42b32; --cancelled: #9a3fa0; --skipped: #5f6b78;
-  --on-accent: #ffffff;
+  --on-accent: #ffffff; --violet: #5b3fd6;
   color-scheme: light;
 }
 
@@ -132,6 +132,38 @@ table.list td { padding: 10px 12px; border-bottom: 1px solid var(--border); whit
 table.list tbody tr { cursor: pointer; }
 table.list tbody tr:hover td { background: var(--surface); }
 .counts { display: inline-flex; gap: 10px; }
+
+/* progress and spinners (Rubix's apply panel, in catena's colours) */
+.spinner { flex: none; color: var(--violet); animation: cx-spin .9s linear infinite; }
+.spinner circle, .spinner path { fill: none; stroke-width: 2; stroke-linecap: round; }
+.spinner .track { stroke: color-mix(in srgb, currentColor 22%, transparent); }
+.spinner .arc { stroke: currentColor; }
+@keyframes cx-spin { to { transform: rotate(360deg); } }
+.busy { display: inline-flex; align-items: center; gap: 6px; }
+.progress { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.progress-head { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+.progress .figures { margin-left: auto; color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.progress.compact { flex-direction: row; align-items: center; gap: 10px; }
+.progress.compact .bar { flex: 1; min-width: 60px; }
+.bar { display: flex; height: 6px; border-radius: 9999px; overflow: hidden; background: var(--surface-2); }
+.bar.compact { height: 4px; }
+.bar > span { height: 100%; transition: width .4s ease; }
+.seg-done { background: var(--completed); }
+.bar.working .seg-done { background: linear-gradient(90deg, var(--running), var(--violet)); }
+.seg-failed { background: var(--failed); }
+.seg-cancelled { background: var(--cancelled); }
+.seg-skipped { background: var(--skipped); }
+.seg-running {
+  background: repeating-linear-gradient(-45deg, var(--violet) 0 6px, color-mix(in srgb, var(--violet) 45%, transparent) 6px 12px);
+  background-size: 17px 17px; animation: cx-stripes .8s linear infinite;
+}
+@keyframes cx-stripes { to { background-position: 17px 0; } }
+.dot.cancelled { background: var(--cancelled); }
+.runbar { padding: 10px 20px 12px; border-bottom: 1px solid var(--border); }
+.runrows { display: flex; flex-direction: column; margin-top: 8px; }
+button.runrow { display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px 6px; border: 0; border-top: 1px solid var(--border); background: none; color: inherit; font: inherit; font-size: 13px; cursor: pointer; text-align: left; }
+button.runrow:hover { background: var(--surface-2); }
+@media (prefers-reduced-motion: reduce) { .spinner, .seg-running { animation: none; } }
 
 /* connection test */
 .steps { list-style: none; margin: 12px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
