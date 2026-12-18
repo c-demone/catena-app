@@ -11,6 +11,7 @@ import { tidy } from "../editor/messages"
 import { modelFor, monaco, openModel } from "../editor/monaco"
 import { useApp } from "../store"
 import { PipelineView } from "./Pipeline"
+import { RunControl } from "./RunControl"
 
 interface Tab { path: string; saved: number }
 
@@ -42,6 +43,8 @@ export function Workspace({ p }: { p: Project }) {
 
   const [view, setViewState] = useState<View>(() => (localStorage.getItem("catena.pipelineView") as View) || "both")
   const setView = (v: View) => { setViewState(v); localStorage.setItem("catena.pipelineView", v) }
+  // the job selected on the pipeline canvas, for "Run from <job>"
+  const [pipeJob, setPipeJob] = useState<string | null>(null)
 
   useEffect(() => { openTabs.set(project, { tabs, active }) }, [project, tabs, active])
 
@@ -225,6 +228,11 @@ export function Workspace({ p }: { p: Project }) {
             </div>
           ))}
           <span style={{ flex: 1 }} />
+          {isPipeline && active && (
+            <RunControl project={project} rel={active} text={() => modelFor(project, active)?.getValue() ?? ""}
+              selectedJob={view !== "yaml" ? pipeJob : null}
+              save={async () => { if (dirty.has(active)) await save(active) }} />
+          )}
           {isPipeline && (
             <div className="seg-toggle" role="group" aria-label="Show the pipeline as">
               {VIEWS.map((v) => <button key={v.id} aria-pressed={view === v.id} onClick={() => setView(v.id)}>{v.label}</button>)}
@@ -234,7 +242,7 @@ export function Workspace({ p }: { p: Project }) {
         {err && <div className="banner bad" role="alert" style={{ margin: 8 }}>{err}</div>}
         {active && activeModel && isPipeline && view !== "yaml"
           ? <div className={`ws-split ${view}`}>
-              <PipelineView key={`${project}:${active}`} project={project} rel={active} model={activeModel} onEdited={() => refreshDirty()} />
+              <PipelineView key={`${project}:${active}`} project={project} rel={active} model={activeModel} onEdited={() => refreshDirty()} onSelect={setPipeJob} />
               {view === "both" && <Editor key={project} project={project} rel={active} onChange={() => refreshDirty()} onSave={() => void save(active)} />}
             </div>
           : active

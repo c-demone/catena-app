@@ -31,11 +31,13 @@ const registry = createRegistry()
 const outputKind = (o: Output | undefined) => o?.kind === "blob" ? "files" : "table"
 const KIND_LABEL = { table: "table", files: "files" } as const
 
-export function PipelineView({ project, rel, model, onEdited }: {
+export function PipelineView({ project, rel, model, onEdited, onSelect }: {
   project: string
   rel: string
   model: monaco.editor.ITextModel
   onEdited: () => void
+  /** The one job selected, or null: the Run button offers "Run from" it. */
+  onSelect?: (job: string | null) => void
 }) {
   const { theme } = useApp()
   const [pipeline, setPipeline] = useState<Pipeline>(() => { const r = parse(model.getValue()); return r.ok ? r.pipeline : { jobs: [], edges: [] } })
@@ -59,6 +61,8 @@ export function PipelineView({ project, rel, model, onEdited }: {
   }, [model])
 
   useEffect(() => { void loadPositions(project, rel).then(setSaved) }, [project, rel])
+  useEffect(() => { onSelect?.(selected.length === 1 ? selected[0] : null) }, [selected])
+  useEffect(() => () => onSelect?.(null), [])
   useEffect(() => { void listScripts(project).then(setScripts) }, [project])
 
   const names = pipeline.jobs.map((j) => j.name)

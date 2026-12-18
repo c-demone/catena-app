@@ -328,6 +328,9 @@ export function wouldCycle(edges: Pick<PipelineEdge, "source" | "target">[], sou
   return false
 }
 
+/** The manifest's own cluster_profile, read from its text. */
+export const manifestCluster = (text: string): string | null => /^cluster_profile:\s*["']?([^"'\s#]+)/m.exec(text)?.[1] ?? null
+
 /** A new, empty manifest for a project. */
 export const STARTER = `version: 1.0
 cluster_profile: local
