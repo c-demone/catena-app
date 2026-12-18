@@ -13,7 +13,7 @@
   "private": true,
   "main": "dist-electron/electron/main.js",
   "catena": {
-    "version": "0.7.1",
+    "version": "0.7.2",
     "supports": ">=0.6.2 <0.8.0"
   },
   "scripts": {
@@ -24,6 +24,7 @@
     "test": "vitest run",
     "check": "npm run typecheck && npm test && node scripts/sync-client.mjs --check && node scripts/versions.mjs",
     "sync-client": "node scripts/sync-client.mjs",
+    "bump-catena": "node scripts/bump-catena.mjs",
     "sidecar": "node scripts/fetch-sidecar.mjs",
     "dist": "npm run build && electron-builder"
   },

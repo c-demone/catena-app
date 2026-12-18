@@ -13,5 +13,5 @@ export default defineConfig(({ command }) => ({
       ? html.replace("<head>", `<head>\n    <meta http-equiv="Content-Security-Policy" content="${CSP}" />`) : html,
   }],
   build: { outDir: "dist", emptyOutDir: true },
-  test: { include: ["src/**/*.test.ts", "shared/**/*.test.ts", "electron/**/*.test.ts"] },
+  test: { include: ["src/**/*.test.ts", "shared/**/*.test.ts", "electron/**/*.test.ts", "scripts/**/*.test.mjs"] },
 }))
