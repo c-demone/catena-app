@@ -24,6 +24,11 @@ function browserBridge(): CatenaApp {
     },
     add: unsupported, remove: unsupported, signIn: unsupported, setToken: unsupported, signOut: unsupported,
     openExternal: async (u) => { window.open(u, "_blank", "noopener") },
+    // projects are folders on this computer: only the desktop app reaches them
+    projects: async () => [],
+    openProjectFolder: unsupported, newProject: unsupported, project: unsupported, forgetProject: unsupported,
+    addManifest: unsupported, readManifest: unsupported, initRepo: unsupported, pushProject: unsupported,
+    showInFolder: unsupported,
   }
 }
 

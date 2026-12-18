@@ -2,6 +2,7 @@ import { useApp, type Page } from "../store"
 import { Icon } from "./ui"
 
 const ITEMS: { page: Page["name"]; label: string; icon: string }[] = [
+  { page: "projects", label: "Projects", icon: "projects" },
   { page: "runs", label: "Runs", icon: "runs" },
   { page: "clusters", label: "Clusters", icon: "clusters" },
   { page: "connections", label: "Connections", icon: "connections" },
@@ -9,7 +10,7 @@ const ITEMS: { page: Page["name"]; label: string; icon: string }[] = [
 
 export function Nav() {
   const { page, go, theme, setTheme } = useApp()
-  const current = page.name === "run" ? "runs" : page.name
+  const current = page.name === "run" ? "runs" : page.name === "project" ? "projects" : page.name
   return (
     <nav className="nav" aria-label="Main">
       {ITEMS.map((i) => (

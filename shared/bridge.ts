@@ -32,7 +32,34 @@ export interface AppInfo {
   platform: string
 }
 
+/** Git as it stands in a project's folder. */
+export interface GitState {
+  /** Git is installed on this computer. */
+  available: boolean
+  repo: boolean
+  /** The repository's top folder (the project's, or one it sits in). */
+  root?: string
+  branch?: string
+  /** Files changed or new since the last commit. */
+  changes?: number
+  remote?: string
+  /** Commits not pushed yet. */
+  ahead?: number
+}
+
+/** A folder on this computer with a catena.yml (or about to get one). */
+export interface Project {
+  path: string
+  name: string
+  /** The manifest's full path, or null if the folder has none yet. */
+  manifest: string | null
+  git: GitState
+  /** The folder was moved or deleted since it was opened. */
+  missing?: boolean
+}
+
 export type ErrorCode = "sign_in" | "token" | "unreachable" | "incompatible"
+  | "project" | "git" | "git_missing" | "git_repo" | "git_identity" | "git_auth" | "git_remote"
 
 export interface CatenaApp {
   info(): Promise<AppInfo>
@@ -46,11 +73,29 @@ export interface CatenaApp {
   setToken(id: string, token: string): Promise<Connection>
   signOut(id: string): Promise<Connection>
   openExternal(url: string): Promise<void>
+
+  /** Projects opened before, newest first. */
+  projects(): Promise<Project[]>
+  /** Asks for a folder and opens it as a project; null if the user cancels. */
+  openProjectFolder(): Promise<Project | null>
+  /** Asks where to put it, then makes the folder with a starter catena.yml. */
+  newProject(name: string): Promise<Project | null>
+  /** The project as it is now (git state, manifest). */
+  project(path: string): Promise<Project>
+  forgetProject(path: string): Promise<void>
+  /** A starter catena.yml (and script) for a folder that has none. */
+  addManifest(path: string): Promise<Project>
+  readManifest(path: string): Promise<string | null>
+  /** git init, a .gitignore, a first commit; the identity is kept in the repository only. */
+  initRepo(path: string, identity?: { name: string; email: string }): Promise<Project>
+  /** Points origin at the address and pushes. */
+  pushProject(path: string, remote: string): Promise<Project>
+  showInFolder(path: string): Promise<void>
 }
 
 /** Errors from the main process carry a code in their message: "[sign_in] …". */
 export function errorCode(e: unknown): { code: ErrorCode | null; message: string } {
   const msg = e instanceof Error ? e.message : String(e)
-  const m = /\[(sign_in|token|unreachable|incompatible)\]\s*(.*)$/s.exec(msg)
+  const m = /\[(sign_in|token|unreachable|incompatible|project|git|git_missing|git_repo|git_identity|git_auth|git_remote)\]\s*(.*)$/s.exec(msg)
   return m ? { code: m[1] as ErrorCode, message: m[2] } : { code: null, message: msg.replace(/^Error invoking remote method '[^']+': (Error: )?/, "") }
 }

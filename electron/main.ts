@@ -1,13 +1,14 @@
 // catena-app's main process: one window, the bundled catena (the sidecar), and
 // the connections to team servers with their sign-ins.
-import { app, BrowserWindow, ipcMain, net, protocol, safeStorage, shell } from "electron"
+import { app, BrowserWindow, dialog, ipcMain, net, protocol, safeStorage, shell } from "electron"
 import { readFileSync } from "node:fs"
 import { join, normalize, sep } from "node:path"
 import { pathToFileURL } from "node:url"
 import { checkCompat } from "../shared/compat"
-import type { AppInfo, Connection, Opened } from "../shared/bridge"
+import type { AppInfo, Connection, Opened, Project } from "../shared/bridge"
 import { ConnectionStore, LOCAL_ID, userOf, type Stored } from "./connections"
 import { refresh, signIn } from "./oidc"
+import { ProjectStore, addStarter, createProject, describe, initRepo, makeGit, pushRepo } from "./projects"
 import { catenaBinary, Sidecar } from "./sidecar"
 
 const pkg = JSON.parse(readFileSync(join(app.getAppPath(), "package.json"), "utf8"))
@@ -28,6 +29,8 @@ const sidecar = new Sidecar(
 )
 
 let store: ConnectionStore
+let projects: ProjectStore
+const git = makeGit()
 const codec = {
   encrypt: (s: string) => safeStorage.isEncryptionAvailable() ? safeStorage.encryptString(s) : Buffer.from(s),
   decrypt: (b: Buffer) => safeStorage.isEncryptionAvailable() ? safeStorage.decryptString(b) : b.toString(),
@@ -147,6 +150,45 @@ function api(): void {
   h("openExternal", (url: string) => {
     if (/^https?:\/\//.test(url)) return shell.openExternal(url)
   })
+
+  // ---- projects: folders on this computer ----
+  /** The window names a project by path; only ones the user chose through the app are touched. */
+  const known = (path: string): string => projects.known(path) ? path : fail("project", "Open that folder through the app first")
+  const opened = async (path: string): Promise<Project> => { projects.touch(path); return describe(path, git) }
+
+  h("projects", () => Promise.all(projects.list().map((r) => describe(r.path, git))))
+
+  ipcMain.handle("openProjectFolder", async (e) => {
+    const win = BrowserWindow.fromWebContents(e.sender)
+    const r = await dialog.showOpenDialog(win!, { title: "Open a folder as a project", properties: ["openDirectory", "createDirectory"] })
+    return r.canceled || !r.filePaths[0] ? null : opened(r.filePaths[0])
+  })
+
+  ipcMain.handle("newProject", async (e, name: string) => {
+    const win = BrowserWindow.fromWebContents(e.sender)
+    const r = await dialog.showOpenDialog(win!, {
+      title: `Where should "${name}" go?`, buttonLabel: "Create here",
+      defaultPath: app.getPath("documents"), properties: ["openDirectory", "createDirectory"],
+    })
+    return r.canceled || !r.filePaths[0] ? null : opened(createProject(r.filePaths[0], name))
+  })
+
+  h("project", (path: string) => opened(known(path)))
+  h("forgetProject", (path: string) => projects.forget(path))
+  h("addManifest", (path: string) => { addStarter(known(path)); return describe(path, git) })
+  h("readManifest", async (path: string) => {
+    const p = await describe(known(path), git)
+    return p.manifest ? readFileSync(p.manifest, "utf8") : null
+  })
+  h("initRepo", async (path: string, identity?: { name: string; email: string }) => {
+    await initRepo(known(path), git, identity?.name && identity?.email ? identity : undefined)
+    return describe(path, git)
+  })
+  h("pushProject", async (path: string, remote: string) => {
+    await pushRepo(known(path), remote, git)
+    return describe(path, git)
+  })
+  h("showInFolder", (path: string) => shell.showItemInFolder(known(path)))
 }
 
 function createWindow() {
@@ -173,6 +215,7 @@ app.whenReady().then(() => {
     return net.fetch(pathToFileURL(path).toString())
   })
   store = new ConnectionStore(app.getPath("userData"), codec)
+  projects = new ProjectStore(app.getPath("userData"))
   api()
   createWindow()
   app.on("activate", () => { if (BrowserWindow.getAllWindows().length === 0) createWindow() })

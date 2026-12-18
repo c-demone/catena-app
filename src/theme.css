@@ -62,7 +62,7 @@ a { color: var(--accent-text); }
 .nav button:hover { color: var(--text); }
 .nav button[aria-current="page"] { background: var(--surface); color: var(--cyan); }
 .nav .bottom { margin-top: auto; margin-bottom: 12px; }
-.main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.main { flex: 1; min-width: 0; display: flex; flex-direction: column; container: main / inline-size; }
 
 .pagehead { height: 56px; flex: none; display: flex; align-items: center; gap: 14px; padding: 0 20px; border-bottom: 1px solid var(--border); }
 .pagehead h1 { font-size: 16px; font-weight: 600; margin: 0; }
@@ -71,6 +71,16 @@ a { color: var(--accent-text); }
 .crumb:hover { color: var(--text); }
 .scroll { flex: 1; overflow: auto; padding: 20px; }
 .narrow { max-width: 880px; }
+/* Pages that fill the content area. They size to the area, not the window (container
+   queries), so a panel opening on the right reflows them like a narrower window would. */
+.wide { max-width: 1440px; }
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 12px; align-items: stretch; }
+.split { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; align-items: start; }
+@container main (min-width: 980px) { .split { grid-template-columns: minmax(0, 1fr) minmax(300px, 380px); } }
+.cards > .card + .card, .split .card + .card, .split > * + * { margin-top: 0; }
+.stack { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.stack > .card + .card { margin-top: 0; }
+.wide > .banner, .wide > form.card { margin-bottom: 12px; }
 
 /* controls */
 button.btn, a.btn {
@@ -103,6 +113,10 @@ label.field .hint { font-size: 11px; }
 
 .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 16px 18px; }
 .card + .card { margin-top: 12px; }
+button.card.listitem { display: block; width: 100%; text-align: left; font: inherit; color: inherit; cursor: pointer; }
+button.card.listitem:hover { border-color: var(--navy-light); }
+button.card.listitem:disabled { cursor: default; opacity: .7; }
+.card-code { margin-top: 12px; padding: 12px; border-radius: 8px; background: var(--ground); border: 1px solid var(--border); max-height: 420px; overflow: auto; }
 .card h2 { font-size: 15px; margin: 0; font-weight: 600; }
 .card h3 { font-size: 13px; margin: 18px 0 10px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
 .banner { border-radius: 8px; padding: 10px 14px; font-size: 13px; border: 1px solid var(--border); background: var(--surface); display: flex; gap: 10px; align-items: flex-start; }

@@ -2,6 +2,7 @@ import { useEffect, useState } from "react"
 import { Splash } from "./components/Loading"
 import { Nav } from "./components/Nav"
 import { Problem } from "./components/Problem"
+import { ProjectView, Projects } from "./pages/Projects"
 import { TopBar } from "./components/TopBar"
 import { Clusters } from "./pages/Clusters"
 import { Connections } from "./pages/Connections"
@@ -17,9 +18,12 @@ export function App() {
   useEffect(() => { const t = setTimeout(() => setSlow(true), 8000); return () => clearTimeout(t) }, [])
   useEffect(() => { document.documentElement.dataset.theme = theme }, [theme])
 
-  // Connections works whatever state the connection is in; the rest needs it open
+  // the rest needs the connection open
   const ready = opened && opened.compat.ok && !opening
+  // Connections and projects (folders on this computer) work whatever state the connection is in
   const content = page.name === "connections" ? <Connections />
+    : page.name === "projects" ? <Projects />
+    : page.name === "project" ? <ProjectView path={page.path} />
     : !ready || (error && !opened) ? <Problem />
     : page.name === "runs" ? <Runs />
     : page.name === "run" ? <RunMonitor id={page.id} />

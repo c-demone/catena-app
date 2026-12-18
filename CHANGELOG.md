@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### Added
+- Projects: a folder on this computer with a `catena.yml`. Start a new one (a starter manifest that runs on this computer, and one script) or open a folder you have; the list keeps the ones you opened
+- Git is optional: a project that isn't a repository can become one in a click (a `.gitignore` for catena, a first commit on `main`; asks for a name and email if git has none, kept in the project), then be pushed to an empty GitHub repository. A project's page shows its branch, changes and what's left to push
+- Validate a project's manifest with the open catena
+
 ### Changed
 - Bundles catena 0.7.2 (was 0.7.1)
 

@@ -14,6 +14,16 @@ const bridge: CatenaApp = {
   setToken: call("setToken"),
   signOut: call("signOut"),
   openExternal: call("openExternal"),
+  projects: call("projects"),
+  openProjectFolder: call("openProjectFolder"),
+  newProject: call("newProject"),
+  project: call("project"),
+  forgetProject: call("forgetProject"),
+  addManifest: call("addManifest"),
+  readManifest: call("readManifest"),
+  initRepo: call("initRepo"),
+  pushProject: call("pushProject"),
+  showInFolder: call("showInFolder"),
 } as CatenaApp
 
 contextBridge.exposeInMainWorld("catenaApp", bridge)

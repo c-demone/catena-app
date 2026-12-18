@@ -4,7 +4,8 @@ import { errorCode, type AppInfo, type Connection, type ErrorCode, type Opened }
 import { Catena, type ClusterInfo } from "../vendor/catena-client"
 import { bridge } from "./bridge"
 
-export type Page = { name: "runs" } | { name: "run"; id: string } | { name: "clusters" } | { name: "connections" }
+export type Page = { name: "projects" } | { name: "project"; path: string } | { name: "runs" } | { name: "run"; id: string }
+  | { name: "clusters" } | { name: "connections" }
 
 interface State {
   info: AppInfo | null
