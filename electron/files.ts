@@ -60,6 +60,7 @@ export function readText(root: string, rel: string): string {
 export function writeText(root: string, rel: string, text: string): void {
   const p = inside(root, rel)
   if (existsSync(p) && statSync(p).isDirectory()) fail("That's a folder")
+  mkdirSync(dirname(p), { recursive: true })  // e.g. .catena/layout.json in a new project
   writeFileSync(p + ".catena-tmp", text)
   renameSync(p + ".catena-tmp", p)
 }

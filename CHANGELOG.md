@@ -9,9 +9,11 @@
 - A project's page lists its runs, and its card shows the last one
 - Files and editing in a project: a file tree (new file, new folder, rename, move to the bin) and the Monaco editor with tabs, colouring for Python, R, Julia, bash, YAML, SQL and more, find and replace, and save with Ctrl/Cmd+S; unsaved files are marked in the tab and the tree, and kept while the app runs. `catena.yml` opens first and is checked by catena as you type. The editor loads when a project opens, so the app starts as fast as before
 - catena's own file and folder icons (the design system's Files group: 46 icons, 16 px) in the tree and on editor tabs: languages by their letters, pictures for the manifest, notebooks, tables, columnar data, Lux objects, logs, containers and more, and folders with a role badge (data, src, scripts, notebooks, tests, docs, outputs, lux, config, git)
+- The pipeline editor: a manifest opens as boxes and lines beside its YAML (Canvas, Both or YAML). Add jobs, drag a line from one job to another to make it wait, and pick each job's script, command, dependencies and resources in its panel; lines that would loop are refused with the reason. Canvas edits rewrite the YAML in place, keeping comments and formatting, and are one undo step each; typing in the YAML redraws the canvas. catena lays the graph out, and boxes you move are remembered in the project's `.catena/layout.json` (Tidy up forgets them)
 
 ### Changed
 - Bundles catena 0.7.2 (was 0.7.1)
+- The run monitor fits its graph once it's laid out, so small runs are no longer zoomed far out
 
 ## 0.1.0 – 2026-12-17
 

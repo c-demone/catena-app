@@ -46,6 +46,11 @@ describe("editing", () => {
     writeText(root, "scripts/b.py", "print(3)\n")
     expect(readText(root, "scripts/b.py")).toBe("print(3)\n")
   })
+  it("makes the folders a new file needs", () => {
+    const root = project()
+    writeText(root, ".catena/layout.json", "{}")
+    expect(readText(root, ".catena/layout.json")).toBe("{}")
+  })
   it("won't open binary files", () => {
     const root = project()
     writeFileSync(join(root, "data.bin"), Buffer.from([1, 0, 2]))
