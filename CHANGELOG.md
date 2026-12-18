@@ -13,6 +13,7 @@
 
 - Data ports in the pipeline editor: each job shows the data it reads as hollow dots on its left edge and the data it writes as filled dots on its right, cyan for tables and violet for files. Drag from an output onto an input, or onto a job to give it a new input; data lines run dot to dot in the data's colour, and a job that reads another's output needs no separate "waits for" line. The job panel lists Data in (with the `$LUX_IN_…` variable the script reads) and Data out (kind and format, add and remove)
 - Run a pipeline from the editor: **Run on** picks the cluster (the manifest's own `cluster_profile`, or any cluster you've added; remembered per project), **Run** saves the manifest and starts it, and the run monitor opens. With a job selected on the canvas, **Run from <job>** reruns that job and everything after it, reusing the jobs before it from the latest run
+- **Run** on each project's card starts its manifest as saved, on the cluster last picked in its editor (shown on the button) or the one it names, and opens the run monitor. The card still opens the project when clicked anywhere else
 
 ### Changed
 - Bundles catena 0.7.2 (was 0.7.1)
