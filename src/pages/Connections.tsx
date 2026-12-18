@@ -16,9 +16,11 @@ export function Connections() {
         {!adding && info?.platform !== "browser" && <button className="btn primary" onClick={() => setAdding(true)}>Add team server</button>}
       </div>
       <div className="scroll">
-        <div className="narrow">
+        <div className="wide">
           {adding && <AddServer onDone={async (id) => { setAdding(false); await refreshConnections(); if (id) await open(id) }} />}
-          {connections.map((c) => <ConnectionCard key={c.id} c={c} active={c.id === active} version={c.id === active ? opened?.version : undefined} />)}
+          <div className="cards top">
+            {connections.map((c) => <ConnectionCard key={c.id} c={c} active={c.id === active} version={c.id === active ? opened?.version : undefined} />)}
+          </div>
           {info && (
             <p className="muted" style={{ fontSize: 12, marginTop: 20 }}>
               catena-app {info.version} · bundles catena {info.catena.version} · works with servers running catena {info.catena.supports}
