@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+- Bundles catena 0.7.2 (was 0.7.1)
+
 ## 0.1.0 – 2026-12-17
 
 The first release. Bundles catena 0.7.1; works with servers running catena 0.6.2 up to 0.8.
