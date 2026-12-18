@@ -12,6 +12,8 @@
 
 ### Changed
 - Bundles catena 0.7.2 (was 0.7.1)
+- Runs, Clusters and Connections fill the window like Projects: clusters and connections as cards side by side, runs as a full-width list. They follow the space left beside an open panel, not the window, and the runs list drops the cluster and start-time columns first when it gets narrow
+- A cluster's card keeps its actions (test, edit, token, remove) on one row at the bottom, so long names don't wrap
 
 ## 0.1.0 – 2026-12-17
 

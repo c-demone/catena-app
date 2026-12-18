@@ -54,6 +54,7 @@ export function Runs() {
         <span className="muted" style={{ fontSize: 12 }}>Updates every 5 s</span>
       </div>
       <div className="scroll">
+        <div className="wide">
         {error && <div className="banner bad"><span className="s-failed">×</span>{error}</div>}
         {runs && shown.length === 0 && (
           <div className="empty">
@@ -64,7 +65,7 @@ export function Runs() {
         {shown.length > 0 && (
           <table className="list">
             <thead>
-              <tr><th></th><th>Run</th><th>Pipeline</th><th>Cluster</th><th>Started</th><th>Took</th><th>Jobs</th></tr>
+              <tr><th></th><th>Run</th><th>Pipeline</th><th className="opt">Cluster</th><th className="opt">Started</th><th>Took</th><th>Jobs</th></tr>
             </thead>
             <tbody>
               {shown.map((r) => (
@@ -73,15 +74,16 @@ export function Runs() {
                   <td style={{ width: 28 }}><RunMark r={r} /></td>
                   <td className="mono">{r.run_id}</td>
                   <td>{r.manifest?.split(/[\\/]/).pop() ?? "–"}</td>
-                  <td>{r.cluster_profile ?? r.profile}</td>
-                  <td className="muted">{when(r.submitted, now)}</td>
+                  <td className="opt">{r.cluster_profile ?? r.profile}</td>
+                  <td className="muted opt">{when(r.submitted, now)}</td>
                   <td className="muted">{duration((r.finished ?? now) - r.submitted)}</td>
-                  <td style={{ width: 220 }}><Jobs r={r} /></td>
+                  <td className="jobs"><Jobs r={r} /></td>
                 </tr>
               ))}
             </tbody>
           </table>
         )}
+        </div>
       </div>
     </>
   )
