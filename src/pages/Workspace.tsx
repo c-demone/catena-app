@@ -1,6 +1,7 @@
 // A project's files and editor: a tree on the left (new file or folder, rename, move to the
 // bin) and Monaco on the right, with tabs, save on Ctrl/Cmd+S, and catena.yml checked by
-// catena as you type. Files are read and written by the main process, inside the project.
+// catena as you type. A manifest opens as the pipeline canvas beside its YAML.
+// Files are read and written by the main process, inside the project.
 import { useCallback, useEffect, useRef, useState } from "react"
 import { errorCode, type FileEntry, type Project } from "../../shared/bridge"
 import { bridge } from "../bridge"
@@ -9,8 +10,15 @@ import { FileIcon } from "../editor/fileIcons"
 import { tidy } from "../editor/messages"
 import { modelFor, monaco, openModel } from "../editor/monaco"
 import { useApp } from "../store"
+import { PipelineView } from "./Pipeline"
 
 interface Tab { path: string; saved: number }
+
+type View = "canvas" | "both" | "yaml"
+const VIEWS: { id: View; label: string }[] = [{ id: "canvas", label: "Canvas" }, { id: "both", label: "Both" }, { id: "yaml", label: "YAML" }]
+
+/** A YAML file with a top-level `jobs:` is a pipeline. */
+const looksLikePipeline = (rel: string, text: string) => /\.ya?ml$/i.test(rel) && /^jobs:/m.test(text)
 
 // tabs per project, kept while the app runs (models keep their text and undo too)
 const openTabs = new Map<string, { tabs: Tab[]; active: string | null }>()
@@ -31,6 +39,9 @@ export function Workspace({ p }: { p: Project }) {
   const [open, setOpen] = useState<Set<string>>(new Set([""]))
   const [selected, setSelected] = useState<string>("")
   const [editing, setEditing] = useState<{ kind: "file" | "dir" | "rename"; dir: string; path?: string; value: string } | null>(null)
+
+  const [view, setViewState] = useState<View>(() => (localStorage.getItem("catena.pipelineView") as View) || "both")
+  const setView = (v: View) => { setViewState(v); localStorage.setItem("catena.pipelineView", v) }
 
   useEffect(() => { openTabs.set(project, { tabs, active }) }, [project, tabs, active])
 
@@ -183,8 +194,14 @@ export function Workspace({ p }: { p: Project }) {
     </>
   )
 
+  const activeModel = active ? modelFor(project, active) : null
+  const isPipeline = !!active && !!activeModel && (active === manifestRel || looksLikePipeline(active, activeModel.getValue()))
+
   return (
-    <div className="workspace">
+    <div className="workspace" onKeyDown={(e) => {
+      // save works from the canvas too, not only from the YAML editor
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "s" && active) { e.preventDefault(); void save(active) }
+    }}>
       <div className="ws-tree">
         <div className="ws-toolbar">
           <span className="muted" style={{ fontSize: 11, letterSpacing: ".06em", textTransform: "uppercase" }}>Files</span>
@@ -207,11 +224,22 @@ export function Workspace({ p }: { p: Project }) {
                 : <button className="ws-tab-close" aria-label={`Close ${nameOf(t.path)}`} onClick={() => close(t.path)}>×</button>}
             </div>
           ))}
+          <span style={{ flex: 1 }} />
+          {isPipeline && (
+            <div className="seg-toggle" role="group" aria-label="Show the pipeline as">
+              {VIEWS.map((v) => <button key={v.id} aria-pressed={view === v.id} onClick={() => setView(v.id)}>{v.label}</button>)}
+            </div>
+          )}
         </div>
         {err && <div className="banner bad" role="alert" style={{ margin: 8 }}>{err}</div>}
-        {active
-          ? <Editor key={project} project={project} rel={active} onChange={() => refreshDirty()} onSave={() => void save(active)} />
-          : <div className="empty" style={{ padding: 40 }}><p>Open a file from the tree, or make a new one with ＋.</p></div>}
+        {active && activeModel && isPipeline && view !== "yaml"
+          ? <div className={`ws-split ${view}`}>
+              <PipelineView key={`${project}:${active}`} project={project} rel={active} model={activeModel} onEdited={() => refreshDirty()} />
+              {view === "both" && <Editor key={project} project={project} rel={active} onChange={() => refreshDirty()} onSave={() => void save(active)} />}
+            </div>
+          : active
+            ? <Editor key={project} project={project} rel={active} onChange={() => refreshDirty()} onSave={() => void save(active)} />
+            : <div className="empty" style={{ padding: 40 }}><p>Open a file from the tree, or make a new one with ＋.</p></div>}
         {active && (
           <StatusBar project={project} rel={active} isManifest={active === manifestRel} dirty={dirty.has(active)} onSave={() => void save(active)} />
         )}

@@ -4,6 +4,7 @@ import { Canvas, CanvasShell, createCanvasStore } from "@c-demone/canvas"
 import { useEffect, useMemo, useRef, useState } from "react"
 import type { JobInfo, RunDetail, RunEvent, RunSummary } from "../../vendor/catena-client"
 import { fromRun, registry, toStatus } from "../adapter"
+import { FitView } from "../components/FitView"
 import { Progress, tally } from "../components/progress"
 import { duration, StatusMark, when } from "../components/ui"
 import { useApp } from "../store"
@@ -69,7 +70,9 @@ export function RunMonitor({ id }: { id: string }) {
           dock={{ title: "Run log", content: <Dock run={id} job={dockJob} events={events} state={dockJob ? states[dockJob] : null} /> }}>
           <Canvas nodes={graph.nodes} edges={graph.edges} registry={registry} store={store}
             theme="catena" colorScheme={theme} mode="view" layout="auto"
-            selected={selected} onSelectionChange={setSelected} onOpen={(n) => setSelected([n])} />
+            selected={selected} onSelectionChange={setSelected} onOpen={(n) => setSelected([n])}>
+            <FitView shape={graph.nodes.map((n) => n.id).join(",")} />
+          </Canvas>
         </CanvasShell>
       </div>
     </>
