@@ -47,6 +47,14 @@ export interface GitState {
   ahead?: number
 }
 
+/** A file or folder in a project's tree; `path` is relative to the project, with "/". */
+export interface FileEntry {
+  name: string
+  path: string
+  kind: "file" | "dir"
+  size?: number
+}
+
 /** A folder on this computer with a catena.yml (or about to get one). */
 export interface Project {
   path: string
@@ -59,7 +67,7 @@ export interface Project {
 }
 
 export type ErrorCode = "sign_in" | "token" | "unreachable" | "incompatible"
-  | "project" | "git" | "git_missing" | "git_repo" | "git_identity" | "git_auth" | "git_remote"
+  | "project" | "file" | "git" | "git_missing" | "git_repo" | "git_identity" | "git_auth" | "git_remote"
 
 export interface CatenaApp {
   info(): Promise<AppInfo>
@@ -91,11 +99,20 @@ export interface CatenaApp {
   /** Points origin at the address and pushes. */
   pushProject(path: string, remote: string): Promise<Project>
   showInFolder(path: string): Promise<void>
+
+  // files inside a project: `rel` is relative to the project's folder
+  listDir(project: string, rel: string): Promise<FileEntry[]>
+  readFile(project: string, rel: string): Promise<string>
+  writeFile(project: string, rel: string, text: string): Promise<void>
+  createEntry(project: string, rel: string, kind: "file" | "dir"): Promise<FileEntry>
+  renameEntry(project: string, from: string, to: string): Promise<void>
+  /** Moves it to the system's bin, so it can be put back. */
+  trashEntry(project: string, rel: string): Promise<void>
 }
 
 /** Errors from the main process carry a code in their message: "[sign_in] …". */
 export function errorCode(e: unknown): { code: ErrorCode | null; message: string } {
   const msg = e instanceof Error ? e.message : String(e)
-  const m = /\[(sign_in|token|unreachable|incompatible|project|git|git_missing|git_repo|git_identity|git_auth|git_remote)\]\s*(.*)$/s.exec(msg)
+  const m = /\[(sign_in|token|unreachable|incompatible|project|file|git|git_missing|git_repo|git_identity|git_auth|git_remote)\]\s*(.*)$/s.exec(msg)
   return m ? { code: m[1] as ErrorCode, message: m[2] } : { code: null, message: msg.replace(/^Error invoking remote method '[^']+': (Error: )?/, "") }
 }

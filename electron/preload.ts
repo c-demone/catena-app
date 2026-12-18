@@ -24,6 +24,12 @@ const bridge: CatenaApp = {
   initRepo: call("initRepo"),
   pushProject: call("pushProject"),
   showInFolder: call("showInFolder"),
+  listDir: call("listDir"),
+  readFile: call("readFile"),
+  writeFile: call("writeFile"),
+  createEntry: call("createEntry"),
+  renameEntry: call("renameEntry"),
+  trashEntry: call("trashEntry"),
 } as CatenaApp
 
 contextBridge.exposeInMainWorld("catenaApp", bridge)

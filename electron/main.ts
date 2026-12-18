@@ -8,6 +8,7 @@ import { checkCompat } from "../shared/compat"
 import type { AppInfo, Connection, Opened, Project } from "../shared/bridge"
 import { ConnectionStore, LOCAL_ID, userOf, type Stored } from "./connections"
 import { refresh, signIn } from "./oidc"
+import { create, listDir, readText, renameEntry, toTrash, writeText } from "./files"
 import { ProjectStore, addStarter, createProject, describe, initRepo, makeGit, pushRepo } from "./projects"
 import { catenaBinary, Sidecar } from "./sidecar"
 
@@ -189,6 +190,14 @@ function api(): void {
     return describe(path, git)
   })
   h("showInFolder", (path: string) => shell.showItemInFolder(known(path)))
+
+  // files inside a known project; files.ts keeps every path inside its folder
+  h("listDir", (path: string, rel: string) => listDir(known(path), rel))
+  h("readFile", (path: string, rel: string) => readText(known(path), rel))
+  h("writeFile", (path: string, rel: string, text: string) => writeText(known(path), rel, text))
+  h("createEntry", (path: string, rel: string, kind: "file" | "dir") => create(known(path), rel, kind === "dir" ? "dir" : "file"))
+  h("renameEntry", (path: string, from: string, to: string) => renameEntry(known(path), from, to))
+  h("trashEntry", (path: string, rel: string) => shell.trashItem(toTrash(known(path), rel)))
 }
 
 function createWindow() {

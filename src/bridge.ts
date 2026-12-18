@@ -28,7 +28,8 @@ function browserBridge(): CatenaApp {
     projects: async () => [],
     openProjectFolder: unsupported, newProject: unsupported, project: unsupported, forgetProject: unsupported,
     addManifest: unsupported, readManifest: unsupported, initRepo: unsupported, pushProject: unsupported,
-    showInFolder: unsupported,
+    showInFolder: unsupported, listDir: unsupported, readFile: unsupported, writeFile: unsupported,
+    createEntry: unsupported, renameEntry: unsupported, trashEntry: unsupported,
   }
 }
 
