@@ -2,21 +2,34 @@
 // beside it. The YAML text (the Monaco model) is the truth: canvas edits rewrite it
 // through ../pipeline/manifest, keeping comments and formatting, and typing in the YAML
 // redraws the canvas. Positions of boxes the person moved live in .catena/layout.json.
-import { Canvas, CanvasShell, layoutGraph, visibleGraph, type CanvasEdge, type CanvasNode, type LayoutChange, type XY } from "@c-demone/canvas"
+import { Canvas, CanvasShell, createRegistry, layoutGraph, visibleGraph, type CanvasEdge, type CanvasNode, type LayoutChange, type XY } from "@c-demone/canvas"
 import { useEffect, useMemo, useRef, useState } from "react"
 import type { FileEntry } from "../../shared/bridge"
-import { registry } from "../adapter"
-import { FitView } from "../components/FitView"
 import { bridge } from "../bridge"
 import { monaco } from "../editor/monaco"
 import {
-  addJob, connect, DEPENDENCY_KINDS, disconnect, freeName, parse, removeJob, renameJob, setEdgeKind, setField, wouldCycle,
-  type DependencyKind, type JobInfo, type Pipeline, type PipelineEdge,
+  addJob, connect, DEPENDENCY_KINDS, disconnect, envName, freeName, parse, removeJob, removeOutput, renameJob, setEdgeKind, setField,
+  setInput, setOutput, wouldCycle, type DependencyKind, type JobInfo, type Output, type Pipeline, type PipelineEdge,
 } from "../pipeline/manifest"
 import { loadPositions, prune, savePositions } from "../pipeline/layout"
 import { useApp } from "../store"
 
 const SCRIPT = /\.(py|r|jl|sh|bash|zsh|m|js|ts|pl|rb|go|sbatch|ipynb)$/i
+
+/** Data lines have no arrowhead: the dots say which way data goes. Waits-for lines as in the run monitor. */
+const registry = createRegistry()
+  .node("job", { width: 190, height: 50 })
+  .edge("afterok", { stroke: "solid" })
+  .edge("data", { stroke: "solid", arrow: false })
+  .edge("afterany", { stroke: "dashed" })
+  .edge("afternotok", { stroke: "dashed" })
+  .edge("after", { stroke: "dashed" })
+  .edge("aftercorr", { stroke: "dashed" })
+  .edge("singleton", { stroke: "dotted" })
+
+/** A port's colour: tables and files ("blob" in the manifest). */
+const outputKind = (o: Output | undefined) => o?.kind === "blob" ? "files" : "table"
+const KIND_LABEL = { table: "table", files: "files" } as const
 
 export function PipelineView({ project, rel, model, onEdited }: {
   project: string
@@ -49,20 +62,36 @@ export function PipelineView({ project, rel, model, onEdited }: {
   useEffect(() => { void listScripts(project).then(setScripts) }, [project])
 
   const names = pipeline.jobs.map((j) => j.name)
-  const shape = JSON.stringify([names, pipeline.edges.map((e) => e.id)])
+  const shape = JSON.stringify([names, pipeline.edges.map((e) => e.id), pipeline.jobs.map((j) => [j.inputs.length, j.outputs.length])])
 
+  const byName = useMemo(() => new Map(pipeline.jobs.map((j) => [j.name, j])), [pipeline])
   const nodes: CanvasNode[] = useMemo(() => pipeline.jobs.map((j) => ({
     id: j.name, kind: "job", label: j.name,
     subtitle: j.script ?? (j.command ? `$ ${j.command}` : "no script yet"),
-  })), [pipeline])
+    ports: {
+      // an input takes the colour of the output it reads
+      in: j.inputs.map((i) => ({ id: i.name, kind: outputKind(byName.get(i.from)?.outputs.find((o) => o.name === i.output)) })),
+      out: j.outputs.map((o) => ({ id: o.name, kind: outputKind(o) })),
+    },
+  })), [pipeline, byName])
 
-  const edges: CanvasEdge[] = useMemo(() => pipeline.edges
-    .filter((e) => names.includes(e.source) && names.includes(e.target))
-    .map((e) => ({
-      id: e.id, source: e.source, target: e.target, kind: e.kind,
-      label: e.kind === "data" ? e.output : e.kind !== "afterok" ? e.kind : undefined,
-      title: e.kind === "data" ? `${e.target} reads ${e.output} from ${e.source}` : `${e.target} runs ${e.kind} ${e.source}`,
-    })), [shape])
+  const edges: CanvasEdge[] = useMemo(() => {
+    const dataPairs = new Set(pipeline.edges.filter((e) => e.kind === "data").map((e) => `${e.source}>${e.target}`))
+    return pipeline.edges
+      .filter((e) => names.includes(e.source) && names.includes(e.target))
+      // a data line already means "after it succeeds": no second line for it
+      .filter((e) => !(e.kind === "afterok" && dataPairs.has(`${e.source}>${e.target}`)))
+      .map((e) => e.kind === "data"
+        ? {
+            id: e.id, source: e.source, target: e.target, kind: "data", sourcePort: e.output, targetPort: e.input,
+            title: `${e.target} reads ${e.output} from ${e.source}${e.input !== e.output ? ` as ${e.input}` : ""}`,
+          }
+        : {
+            id: e.id, source: e.source, target: e.target, kind: e.kind,
+            label: e.kind !== "afterok" ? e.kind : undefined,
+            title: `${e.target} runs ${e.kind} ${e.source}`,
+          })
+  }, [shape, pipeline])
 
   // catena's own layout for every box; boxes the person moved keep their place
   useEffect(() => {
@@ -160,9 +189,22 @@ export function PipelineView({ project, rel, model, onEdited }: {
                   return { ok: true }
                 }}
                 onConnect={(s, t) => apply((x) => connect(x, s, t))}
-                onLayoutChange={moved}>
-                <FitView shape={shape} minZoom={0.8} />
-              </Canvas>
+                canConnectPorts={(s, port, t, into) => {
+                  if (yamlError) return { ok: false, reason: "Fix the YAML first" }
+                  if (s === t) return { ok: false, reason: "A job can't read its own output" }
+                  if (wouldCycle(pipeline.edges, s, t)) return { ok: false, reason: `${s} already waits for ${t}, so this would loop` }
+                  const target = byName.get(t)
+                  const existing = target?.inputs.find((i) => i.name === (into ?? port))
+                  if (existing && existing.from === s && existing.output === port) return { ok: false, reason: `${t} already reads ${port} from ${s}` }
+                  return { ok: true }
+                }}
+                onConnectPorts={(s, port, t, into) => {
+                  // dropped on the box: a new input named after the output (made unique)
+                  const taken = byName.get(t)?.inputs.map((i) => i.name) ?? []
+                  const name = into ?? freeInput(taken, port)
+                  apply((x) => setInput(x, t, name, s, port))
+                }}
+                onLayoutChange={moved} fitOptions={{ padding: 0.12, minZoom: 0.8, maxZoom: 1.1 }} />
             </CanvasShell>
           )}
       </div>
@@ -214,6 +256,47 @@ function JobPanel({ job, pipeline, scripts, disabled, apply, onRenamed, onRemove
       <FieldInput label="Or a command" value={job.command ?? ""} disabled={disabled} mono
         placeholder="python -m mypkg.step" onCommit={(v) => apply((t) => setField(t, job.name, "command", v))} />
 
+      <h3>Data in</h3>
+      {job.inputs.length === 0 && <p className="muted" style={{ fontSize: 12, margin: 0 }}>None. Drag a line from another job's output onto this one.</p>}
+      <ul className="pl-data">
+        {job.inputs.map((i) => {
+          const kind = outputKind(pipeline.jobs.find((j) => j.name === i.from)?.outputs.find((o) => o.name === i.output))
+          return (
+            <li key={i.name}>
+              <span className={`pl-dot in ${kind}`} aria-hidden="true" />
+              <span className="mono">{i.name}</span>
+              <span className="muted">← {i.from}.{i.output}</span>
+              <span style={{ flex: 1 }} />
+              <span className={`pl-kind ${kind}`}>{KIND_LABEL[kind]}</span>
+              <button className="pl-x" disabled={disabled} aria-label={`Stop reading ${i.name}`}
+                onClick={() => apply((t) => disconnect(t, { source: i.from, target: job.name, kind: "data", input: i.name }))}>×</button>
+              <span className="pl-env mono">${envName("IN", i.name)}</span>
+            </li>
+          )
+        })}
+      </ul>
+
+      <h3>Data out</h3>
+      <ul className="pl-data">
+        {job.outputs.map((o) => (
+          <li key={o.name}>
+            <span className={`pl-dot out ${outputKind(o)}`} aria-hidden="true" />
+            <span className="mono">{o.name}</span>
+            <span style={{ flex: 1 }} />
+            <select value={o.kind === "blob" ? "blob" : `table:${o.format ?? "parquet"}`} disabled={disabled} aria-label={`Kind of ${o.name}`}
+              onChange={(ev) => { const [k, f] = ev.target.value.split(":"); apply((t) => setOutput(t, job.name, o.name, k as Output["kind"], f === "arrow" ? "arrow" : undefined)) }}>
+              <option value="table:parquet">table · parquet</option>
+              <option value="table:arrow">table · arrow</option>
+              <option value="blob">files</option>
+            </select>
+            <button className="pl-x" disabled={disabled} aria-label={`Remove output ${o.name}`}
+              onClick={() => apply((t) => removeOutput(t, job.name, o.name))}>×</button>
+            <span className="pl-env mono">${envName("OUT", o.name)}</span>
+          </li>
+        ))}
+      </ul>
+      <AddOutput disabled={disabled} taken={job.outputs.map((o) => o.name)} onAdd={(n, k) => apply((t) => setOutput(t, job.name, n, k))} />
+
       <h3>Waits for</h3>
       {waits.length === 0 && <p className="muted" style={{ fontSize: 12, margin: 0 }}>Nothing: it starts first.</p>}
       <ul className="pl-waits">
@@ -235,7 +318,7 @@ function JobPanel({ job, pipeline, scripts, disabled, apply, onRenamed, onRemove
             onCommit={(v) => apply((t) => setField(t, job.name, r.key, r.number && v !== "" && /^\d+$/.test(v) ? Number(v) : v))} />
         ))}
       </div>
-      <p className="muted" style={{ fontSize: 11, margin: "8px 0 0" }}>Anything else (arrays, containers, outputs) goes in the YAML.</p>
+      <p className="muted" style={{ fontSize: 11, margin: "8px 0 0" }}>Anything else (arrays, containers) goes in the YAML.</p>
 
       <div style={{ marginTop: 18 }}>
         {confirm
@@ -255,9 +338,7 @@ function WaitRow({ e, disabled, apply }: { e: PipelineEdge; disabled: boolean; a
     return (
       <li>
         <span className="mono">{e.source}</span>
-        <span className="muted">reads <span className="mono">{e.output}</span> as <span className="mono">{e.input}</span></span>
-        <span style={{ flex: 1 }} />
-        <button className="pl-x" disabled={disabled} aria-label={`Stop reading ${e.output} from ${e.source}`} onClick={() => apply((t) => disconnect(t, e))}>×</button>
+        <span className="muted">because it reads <span className="mono">{e.input}</span></span>
       </li>
     )
   }
@@ -281,6 +362,32 @@ const KIND_TEXT: Record<DependencyKind, string> = {
   after: "after it starts",
   aftercorr: "task by task (arrays)",
   singleton: "one at a time (singleton)",
+}
+
+/** An input name not taken yet: rates, rates_2… */
+function freeInput(taken: string[], base: string): string {
+  if (!taken.includes(base)) return base
+  for (let i = 2; ; i++) if (!taken.includes(`${base}_${i}`)) return `${base}_${i}`
+}
+
+function AddOutput({ disabled, taken, onAdd }: { disabled: boolean; taken: string[]; onAdd: (name: string, kind: Output["kind"]) => void }) {
+  const [name, setName] = useState<string | null>(null)
+  const [kind, setKind] = useState<Output["kind"]>("table")
+  if (name === null) return <button className="btn pl-addout" disabled={disabled} onClick={() => setName("")}>+ Add an output</button>
+  const clash = taken.includes(name.trim())
+  const add = () => { const n = name.trim(); if (n && !clash) { onAdd(n, kind); setName(null) } }
+  return (
+    <div className="pl-newout">
+      <input autoFocus value={name} placeholder="output name" className="mono" spellCheck={false} aria-label="New output's name"
+        onChange={(e) => setName(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") add(); if (e.key === "Escape") setName(null) }} />
+      <select value={kind} onChange={(e) => setKind(e.target.value as Output["kind"])} aria-label="New output's kind">
+        <option value="table">table</option>
+        <option value="blob">files</option>
+      </select>
+      <button className="btn" disabled={!name.trim() || clash} onClick={add}>Add</button>
+      {clash && <span className="muted" style={{ fontSize: 11 }}>taken</span>}
+    </div>
+  )
 }
 
 /** An input that writes to the YAML when you leave it or press Enter, not on every key. */

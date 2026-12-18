@@ -8,11 +8,17 @@ export const DEPENDENCY_KINDS = ["afterok", "afterany", "afternotok", "after", "
 export type DependencyKind = (typeof DEPENDENCY_KINDS)[number]
 export type EdgeKind = DependencyKind | "data"
 
+/** Data a job writes through Lux: a table (Parquet or Arrow) or files ("blob"). */
+export interface Output { name: string; kind: "table" | "blob"; format?: "parquet" | "arrow" }
+/** Data a job reads: `name` in the job, from `job.output`. */
+export interface Input { name: string; from: string; output: string }
+
 export interface JobInfo {
   name: string
   script?: string
   command?: string
-  outputs: string[]
+  outputs: Output[]
+  inputs: Input[]
   /** The fields the job panel edits, as written in the file. */
   fields: Record<string, unknown>
 }
@@ -44,11 +50,20 @@ export function parse(text: string): Parsed {
   const edges: PipelineEdge[] = []
   for (const { name, def } of jobEntries(doc)) {
     const data = (def?.toJSON() ?? {}) as Record<string, unknown>
+    const outs = data.outputs && typeof data.outputs === "object" ? data.outputs as Record<string, unknown> : {}
+    const ins = data.inputs && typeof data.inputs === "object" ? data.inputs as Record<string, unknown> : {}
     jobs.push({
       name,
       script: typeof data.job_script === "string" ? data.job_script : undefined,
       command: typeof data.command === "string" ? data.command : undefined,
-      outputs: data.outputs && typeof data.outputs === "object" ? Object.keys(data.outputs) : [],
+      outputs: Object.entries(outs).map(([n, spec]) => {
+        const o = (spec ?? {}) as { kind?: string; format?: string }
+        return { name: n, kind: o.kind === "blob" ? "blob" : "table", format: o.format === "arrow" ? "arrow" : o.format === "parquet" ? "parquet" : undefined }
+      }),
+      inputs: Object.entries(ins).map(([n, ref]) => {
+        const [from, ...rest] = String(ref).split(".")
+        return { name: n, from, output: rest.join(".") }
+      }),
       fields: data,
     })
     const deps = (data.dependencies ?? {}) as Record<string, unknown>
@@ -235,6 +250,56 @@ export function disconnect(text: string, e: Pick<PipelineEdge, "source" | "targe
 export function setEdgeKind(text: string, e: Pick<PipelineEdge, "source" | "target" | "kind">, kind: DependencyKind): string {
   if (e.kind === "data" || e.kind === kind) return text
   return connect(disconnect(text, e), e.source, e.target, kind)
+}
+
+/** A Lux name: letters, digits and _ (it becomes LUX_IN_<NAME> / LUX_OUT_<NAME>). */
+const DATA_NAME = /^[A-Za-z_][A-Za-z0-9_]*$/
+export const envName = (kind: "IN" | "OUT", name: string) => `LUX_${kind}_${name.toUpperCase()}`
+
+function mapAt(doc: Document, def: YAMLMap, key: string): YAMLMap {
+  const found: unknown = def.get(key, true)
+  if (isMap(found)) return found
+  const m = new YAMLMap()
+  m.flow = true
+  def.set(key, m)
+  return m
+}
+
+/** `job` reads `from.output` as `name` (adds or repoints the input). */
+export function setInput(text: string, job: string, name: string, from: string, output: string): string {
+  if (!DATA_NAME.test(name)) throw new Error(`"${name}" can't be an input name: use letters, digits and _`)
+  return edit(text, (doc) => {
+    if (!jobEntries(doc).some((e) => e.name === from)) throw new Error(`No job called ${from}`)
+    mapAt(doc, defOf(doc, job), "inputs").set(name, `${from}.${output}`)
+  })
+}
+
+/** Adds or changes an output; `blob` is files. */
+export function setOutput(text: string, job: string, name: string, kind: Output["kind"], format?: Output["format"]): string {
+  if (!DATA_NAME.test(name)) throw new Error(`"${name}" can't be an output name: use letters, digits and _`)
+  return edit(text, (doc) => {
+    const outs = mapAt(doc, defOf(doc, job), "outputs")
+    const spec: Record<string, string> = { kind }
+    if (kind === "table" && format) spec.format = format
+    const node = doc.createNode(spec) as YAMLMap
+    node.flow = true
+    outs.set(name, node)
+  })
+}
+
+/** Removes an output, and the inputs of other jobs that read it. */
+export function removeOutput(text: string, job: string, name: string): string {
+  return edit(text, (doc) => {
+    const def = defOf(doc, job)
+    const outs = def.get("outputs", true)
+    if (isMap(outs)) { outs.delete(name); if (!outs.items.length) def.delete("outputs") }
+    for (const e of jobEntries(doc)) {
+      const inputs = e.def?.get("inputs", true)
+      if (!e.def || !isMap(inputs)) continue
+      for (const pair of [...inputs.items]) if (isScalar(pair.value) && String(pair.value.value) === `${job}.${name}`) inputs.delete(pair.key)
+      if (!inputs.items.length) e.def.delete("inputs")
+    }
+  })
 }
 
 /** Sets one field of a job; empty or undefined removes it. */
