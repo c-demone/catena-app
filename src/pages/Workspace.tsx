@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react"
 import { errorCode, type FileEntry, type Project } from "../../shared/bridge"
 import { bridge } from "../bridge"
 import { Spinner } from "../components/progress"
+import { FileIcon } from "../editor/fileIcons"
 import { tidy } from "../editor/messages"
 import { modelFor, monaco, openModel } from "../editor/monaco"
 import { useApp } from "../store"
@@ -155,7 +156,7 @@ export function Workspace({ p }: { p: Project }) {
             : <button className="tree-name" title={e.path}
                 onClick={() => { setSelected(e.path); if (e.kind === "dir") toggle(e.path); else void openFile(e.path) }}>
                 <span className="tree-chev" aria-hidden="true">{e.kind === "dir" ? (isOpen ? "▾" : "▸") : ""}</span>
-                <span className={`tree-icon ${e.kind}`} aria-hidden="true">{e.kind === "dir" ? "" : extBadge(e.name)}</span>
+                <FileIcon name={e.name} kind={e.kind} open={isOpen} />
                 <span className="tree-label">{e.name}</span>
                 {dirty.has(e.path) && <span className="tab-dot" aria-label="unsaved" />}
               </button>}
@@ -200,7 +201,7 @@ export function Workspace({ p }: { p: Project }) {
         <div className="ws-tabs" role="tablist">
           {tabs.map((t) => (
             <div key={t.path} className={`ws-tab ${t.path === active ? "active" : ""}`} role="tab" aria-selected={t.path === active}>
-              <button className="ws-tab-name" title={t.path} onClick={() => setActive(t.path)}>{nameOf(t.path)}</button>
+              <button className="ws-tab-name" title={t.path} onClick={() => setActive(t.path)}><FileIcon name={nameOf(t.path)} kind="file" />{nameOf(t.path)}</button>
               {dirty.has(t.path)
                 ? <button className="ws-tab-close" title="Unsaved: close" aria-label={`Close ${nameOf(t.path)} (unsaved)`} onClick={() => close(t.path)}><span className="tab-dot" /></button>
                 : <button className="ws-tab-close" aria-label={`Close ${nameOf(t.path)}`} onClick={() => close(t.path)}>×</button>}
@@ -217,13 +218,6 @@ export function Workspace({ p }: { p: Project }) {
       </div>
     </div>
   )
-}
-
-/** Two or three letters for a file's kind, until catena's own file icons arrive. */
-function extBadge(name: string): string {
-  const ext = name.includes(".") ? name.split(".").pop()!.toLowerCase() : ""
-  const map: Record<string, string> = { py: "PY", r: "R", jl: "JL", sh: "SH", yml: "YML", yaml: "YML", md: "MD", sql: "SQL", json: "{}", c: "C", cpp: "C++", f90: "F90", m: "M", txt: "TXT", csv: "CSV", parquet: "PQ" }
-  return map[ext] ?? "·"
 }
 
 function NameInput({ value, placeholder, onChange, onDone, onCancel }: {
