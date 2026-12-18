@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { addJob, connect, disconnect, freeName, parse, removeJob, renameJob, setEdgeKind, setField, STARTER, wouldCycle } from "./pipeline/manifest"
+import { addJob, connect, disconnect, envName, freeName, parse, removeJob, removeOutput, renameJob, setEdgeKind, setField, setInput, setOutput, STARTER, wouldCycle } from "./pipeline/manifest"
 
 const DEMO = `---
 # demo: four steps
@@ -8,6 +8,7 @@ cluster_profile: local
 jobs:
   - prep:
       job_script: scripts/prep.sh   # make the inputs
+      outputs: {rates: {kind: table}, raw: {kind: blob}}
   - train:
       job_script: scripts/train.sh
       dependencies: {afterok: [prep]}
@@ -107,5 +108,35 @@ describe("pipeline manifest", () => {
     expect(wouldCycle(edges, "prep", "report")).toBe(false)
     expect(wouldCycle(edges, "prep", "prep")).toBe(true)
     expect(freeName(["job", "job-2"])).toBe("job-3")
+  })
+
+  it("reads outputs with their kinds and inputs with their source", () => {
+    const p = ok(DEMO)
+    expect(p.jobs[0].outputs).toEqual([{ name: "rates", kind: "table", format: undefined }, { name: "raw", kind: "blob", format: undefined }])
+    expect(p.jobs[2].inputs).toEqual([{ name: "rates", from: "prep", output: "rates" }])
+  })
+
+  it("adds an input in flow style, and repoints one", () => {
+    let out = setInput(DEMO, "report", "raw", "prep", "raw")
+    expect(out).toContain("inputs: {raw: prep.raw}")
+    expect(ok(out).edges.some((e) => e.kind === "data" && e.target === "report" && e.output === "raw")).toBe(true)
+    out = setInput(DEMO, "evaluate", "rates", "train", "rates")
+    expect(out).toContain("inputs: {rates: train.rates}")
+    expect(() => setInput(DEMO, "report", "two words", "prep", "raw")).toThrow(/input name/)
+  })
+
+  it("adds, changes and removes outputs; removing one drops the inputs that read it", () => {
+    let out = setOutput(DEMO, "train", "model", "blob")
+    expect(out).toContain("outputs: {model: {kind: blob}}")
+    out = setOutput(out, "prep", "rates", "table", "arrow")
+    expect(ok(out).jobs[0].outputs[0]).toEqual({ name: "rates", kind: "table", format: "arrow" })
+    out = removeOutput(out, "prep", "rates")
+    expect(ok(out).jobs[0].outputs.map((o) => o.name)).toEqual(["raw"])
+    expect(ok(out).jobs[2].inputs).toEqual([])
+    expect(out).not.toContain("inputs:")
+  })
+
+  it("names the environment variables", () => {
+    expect(envName("IN", "rates")).toBe("LUX_IN_RATES")
   })
 })

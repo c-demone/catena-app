@@ -11,11 +11,13 @@
 - catena's own file and folder icons (the design system's Files group: 46 icons, 16 px) in the tree and on editor tabs: languages by their letters, pictures for the manifest, notebooks, tables, columnar data, Lux objects, logs, containers and more, and folders with a role badge (data, src, scripts, notebooks, tests, docs, outputs, lux, config, git)
 - The pipeline editor: a manifest opens as boxes and lines beside its YAML (Canvas, Both or YAML). Add jobs, drag a line from one job to another to make it wait, and pick each job's script, command, dependencies and resources in its panel; lines that would loop are refused with the reason. Canvas edits rewrite the YAML in place, keeping comments and formatting, and are one undo step each; typing in the YAML redraws the canvas. catena lays the graph out, and boxes you move are remembered in the project's `.catena/layout.json` (Tidy up forgets them)
 
+- Data ports in the pipeline editor: each job shows the data it reads as hollow dots on its left edge and the data it writes as filled dots on its right, cyan for tables and violet for files. Drag from an output onto an input, or onto a job to give it a new input; data lines run dot to dot in the data's colour, and a job that reads another's output needs no separate "waits for" line. The job panel lists Data in (with the `$LUX_IN_…` variable the script reads) and Data out (kind and format, add and remove)
+
 ### Changed
 - Bundles catena 0.7.2 (was 0.7.1)
 - Runs, Clusters and Connections fill the window like Projects: clusters and connections as cards side by side, runs as a full-width list. They follow the space left beside an open panel, not the window, and the runs list drops the cluster and start-time columns first when it gets narrow
 - A cluster's card keeps its actions (test, edit, token, remove) on one row at the bottom, so long names don't wrap
-- The run monitor fits its graph once it's laid out, so small runs are no longer zoomed far out
+- The run monitor and pipeline editor fit their graph once it's laid out (canvas 0.2), so small runs are no longer zoomed far out
 
 ## 0.1.0 – 2026-12-17
 
