@@ -1,6 +1,7 @@
 // The clusters the open connection knows: add one, test it step by step, keep its token.
 import { useState } from "react"
 import { CatenaError, type ClusterInfo, type ClusterProfile, type ClusterTest } from "../../vendor/catena-client"
+import { Busy } from "../components/progress"
 import { useApp } from "../store"
 
 type Draft = ClusterProfile & { name: string }
@@ -84,7 +85,7 @@ function ClusterCard({ c, picked, onEdit }: { c: ClusterInfo; picked: boolean; o
         {picked && <span className="chip">picked</span>}
         <span className="spacer" style={{ flex: 1 }} />
         <button className="btn" disabled={!!busy} onClick={() => void act("test", async () => setTest(await client!.testCluster(c.name)))}>
-          {busy === "test" ? "Testing…" : "Test connection"}
+          <Busy busy={busy === "test"} idle="Test connection" working="Testing" />
         </button>
         <button className="btn" onClick={onEdit}>Edit</button>
       </div>
@@ -221,7 +222,7 @@ function ClusterForm({ initial, isNew, onDone }: { initial: Draft; isNew: boolea
 
       <div className="row" style={{ marginTop: 16 }}>
         <button className="btn" disabled={!d.api_host || !!busy} onClick={() => void run("test", async () => setTest(await client!.testCluster(profile())))}>
-          {busy === "test" ? "Testing…" : "Test connection"}
+          <Busy busy={busy === "test"} idle="Test connection" working="Testing" />
         </button>
         <span style={{ flex: 1 }} />
         <button className="btn" onClick={() => onDone()}>Cancel</button>

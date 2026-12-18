@@ -4,13 +4,52 @@ import { useEffect, useState } from "react"
 import { errorCode, type Project } from "../../shared/bridge"
 import { CatenaError } from "../../vendor/catena-client"
 import { bridge } from "../bridge"
+import { Busy } from "../components/progress"
+import { when } from "../components/ui"
 import { useApp } from "../store"
+import { Jobs, RunMark, type Listed } from "./Runs"
 
 type Problem = { code: string | null; message: string } | null
 
 const problem = (e: unknown): Problem => e instanceof CatenaError ? { code: null, message: e.message } : errorCode(e)
 
 const fileName = (p: string) => p.split(/[\\/]/).pop() ?? p
+
+/**
+ * The runs of each project's manifest, newest first. Runs record the manifest's absolute
+ * path, so this works with the catena on this computer; a team server's runs come from
+ * its own folders.
+ */
+function useProjectRuns(): Map<string, Listed[]> {
+  const { client, opened } = useApp()
+  const [runs, setRuns] = useState<Listed[]>([])
+  const local = opened?.connection.kind === "local"
+  useEffect(() => {
+    if (!client || !local) { setRuns([]); return }
+    let alive = true
+    const load = () => client.runs(200).then((r: Listed[]) => alive && setRuns(r)).catch(() => {})
+    void load()
+    const t = setInterval(load, 5000)
+    return () => { alive = false; clearInterval(t) }
+  }, [client, local])
+  const by = new Map<string, Listed[]>()
+  for (const r of [...runs].sort((a, b) => b.submitted - a.submitted)) {
+    if (!r.manifest) continue
+    by.set(r.manifest, [...(by.get(r.manifest) ?? []), r])
+  }
+  return by
+}
+
+function LastRun({ r }: { r: Listed | undefined }) {
+  if (!r) return <div className="muted" style={{ fontSize: 13, marginTop: 10 }}>No runs yet</div>
+  return (
+    <div className="row" style={{ marginTop: 10, fontSize: 13 }}>
+      <RunMark r={r} />
+      <span className="muted" style={{ whiteSpace: "nowrap" }}>{when(r.submitted)}</span>
+      <span style={{ flex: 1, minWidth: 0 }}><Jobs r={r} /></span>
+    </div>
+  )
+}
 
 function gitLine(p: Project): string {
   const g = p.git
@@ -28,6 +67,7 @@ export function Projects() {
   const [naming, setNaming] = useState<string | null>(null)
   const [err, setErr] = useState<Problem>(null)
   const desktop = info?.platform !== "browser"
+  const runs = useProjectRuns()
 
   useEffect(() => { void bridge.projects().then(setList, (e) => setErr(problem(e))) }, [])
 
@@ -84,6 +124,7 @@ export function Projects() {
               </div>
               <div className="muted mono" style={{ fontSize: 12, marginTop: 6, overflowWrap: "anywhere" }}>{p.path}</div>
               {!p.missing && <div style={{ fontSize: 13, marginTop: 6 }}>{gitLine(p)}</div>}
+              {!p.missing && p.manifest && <LastRun r={runs.get(p.manifest)?.[0]} />}
             </button>
           ))}
           </div>
@@ -100,6 +141,7 @@ export function ProjectView({ path }: { path: string }) {
   const [err, setErr] = useState<Problem>(null)
   const [busy, setBusy] = useState<string | null>(null)
   const [check, setCheck] = useState<{ ok: boolean; text: string } | null>(null)
+  const runs = useProjectRuns()
 
   const load = async (fresh?: Project) => {
     const proj = fresh ?? await bridge.project(path)
@@ -148,7 +190,7 @@ export function ProjectView({ path }: { path: string }) {
                 {p.manifest && (
                   <button className="btn" disabled={!client || !!busy} onClick={() => void validate()}
                     title={client ? undefined : "Connect to catena to check the manifest"}>
-                    {busy === "validate" ? "Checking…" : "Validate"}
+                    <Busy busy={busy === "validate"} idle="Validate" working="Checking" />
                   </button>
                 )}
               </div>
@@ -161,6 +203,7 @@ export function ProjectView({ path }: { path: string }) {
                   </>}
             </div>
             <div className="stack">
+              <RunsCard runs={p.manifest ? runs.get(p.manifest) ?? [] : []} />
               <AboutCard p={p} />
               <GitCard p={p} busy={busy} identityAsked={err?.code === "git_identity"} act={act} />
             </div>
@@ -168,6 +211,28 @@ export function ProjectView({ path }: { path: string }) {
         </div>
       </div>
     </>
+  )
+}
+
+function RunsCard({ runs }: { runs: Listed[] }) {
+  const { go, opened } = useApp()
+  return (
+    <div className="card">
+      <h2>Runs</h2>
+      {opened?.connection.kind !== "local"
+        ? <p className="muted" style={{ fontSize: 13 }}>Runs of this folder show when you're connected to this computer.</p>
+        : runs.length === 0
+          ? <p className="muted" style={{ fontSize: 13 }}>No runs yet. From a terminal in this folder: <span className="mono">catena run catena.yml</span></p>
+          : <div className="runrows">
+              {runs.slice(0, 6).map((r) => (
+                <button key={r.run_id} className="runrow" onClick={() => go({ name: "run", id: r.run_id })}>
+                  <RunMark r={r} />
+                  <span className="muted" style={{ whiteSpace: "nowrap" }}>{when(r.submitted)}</span>
+                  <span style={{ flex: 1, minWidth: 0 }}><Jobs r={r} /></span>
+                </button>
+              ))}
+            </div>}
+    </div>
   )
 }
 
@@ -215,7 +280,7 @@ function GitCard({ p, busy, identityAsked, act }: {
         <button className="btn primary" style={{ marginTop: 12 }}
           disabled={!!busy || (identityAsked && !(who.name.trim() && who.email.trim()))}
           onClick={() => void act("init", () => bridge.initRepo(p.path, identityAsked ? who : undefined))}>
-          {busy === "init" ? "Setting up…" : "Make it a git repository"}
+          <Busy busy={busy === "init"} idle="Make it a git repository" working="Setting up" />
         </button>
       </>}
 
@@ -228,7 +293,7 @@ function GitCard({ p, busy, identityAsked, act }: {
               <span className="mono" style={{ fontSize: 12, overflowWrap: "anywhere" }}>{g.remote}</span>
               <span className="spacer" style={{ flex: 1 }} />
               <button className="btn" disabled={!!busy} onClick={() => void act("push", () => bridge.pushProject(p.path, g.remote!))}>
-                {busy === "push" ? "Pushing…" : "Push"}
+                <Busy busy={busy === "push"} idle="Push" working="Pushing" />
               </button>
             </div>
           : <form onSubmit={(e) => { e.preventDefault(); void act("push", () => bridge.pushProject(p.path, remote)) }}>
@@ -240,7 +305,7 @@ function GitCard({ p, busy, identityAsked, act }: {
                 <input value={remote} onChange={(e) => setRemote(e.target.value)} placeholder="https://github.com/you/project" spellCheck={false} />
               </label>
               <button className="btn primary" type="submit" style={{ marginTop: 12 }} disabled={!!busy || !remote.trim()}>
-                {busy === "push" ? "Pushing…" : "Push to GitHub"}
+                <Busy busy={busy === "push"} idle="Push to GitHub" working="Pushing" />
               </button>
             </form>}
       </>}

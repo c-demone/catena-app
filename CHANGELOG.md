@@ -6,6 +6,8 @@
 - Projects: a folder on this computer with a `catena.yml`. Start a new one (a starter manifest that runs on this computer, and one script) or open a folder you have; the list keeps the ones you opened
 - Git is optional: a project that isn't a repository can become one in a click (a `.gitignore` for catena, a first commit on `main`; asks for a name and email if git has none, kept in the project), then be pushed to an empty GitHub repository. A project's page shows its branch, changes and what's left to push
 - Validate a project's manifest with the open catena
+- Progress in the style of Rubix: a bar under the run monitor's header ("Running 2 of 4 jobs · 1/4 · 25%") that fills cyan to violet while the run works, shows running jobs as moving stripes and turns green when it's done; compact bars in the runs list and on each project's card and Runs list; a spinner for running runs and on buttons while they work. Still when the system asks for reduced motion
+- A project's page lists its runs, and its card shows the last one
 
 ## 0.1.0 – 2026-12-17
 

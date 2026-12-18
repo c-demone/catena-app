@@ -1,18 +1,21 @@
 import { useEffect, useState } from "react"
 import type { RunSummary } from "../../vendor/catena-client"
-import { countStates } from "../adapter"
+import { Progress, Spinner, tallyCounts, tallyDone } from "../components/progress"
 import { duration, StatusMark, when } from "../components/ui"
 import { useApp } from "../store"
 
 // GET /runs sends job_count and completed; GET /runs/{id} sends counts per state
-type Listed = RunSummary & { job_count?: number; completed?: number }
+export type Listed = RunSummary & { job_count?: number; completed?: number }
 
-function Jobs({ r }: { r: Listed }) {
-  if (r.counts) {
-    return <span className="counts">{countStates(r.counts).map(([s, n]) => <span key={s}><StatusMark status={s} /> {n}</span>)}</span>
-  }
-  if (r.job_count == null) return <span className="muted">–</span>
-  return <span className="muted">{r.completed ?? 0} of {r.job_count} done</span>
+export function Jobs({ r }: { r: Listed }) {
+  const t = r.counts ? tallyCounts(r.counts) : r.job_count != null ? tallyDone(r.completed ?? 0, r.job_count) : null
+  if (!t || !t.total) return <span className="muted">–</span>
+  return <Progress t={t} status={r.status} compact />
+}
+
+/** A run's state: a spinner while it runs, its glyph after. */
+export function RunMark({ r }: { r: RunSummary }) {
+  return r.status === "RUNNING" ? <Spinner label="running" /> : <StatusMark state={r.status === "UNKNOWN" ? "PENDING" : r.status} />
 }
 
 export function Runs() {
@@ -67,13 +70,13 @@ export function Runs() {
               {shown.map((r) => (
                 <tr key={r.run_id} tabIndex={0} onClick={() => go({ name: "run", id: r.run_id })}
                   onKeyDown={(e) => e.key === "Enter" && go({ name: "run", id: r.run_id })}>
-                  <td style={{ width: 28 }}><StatusMark state={r.status === "UNKNOWN" ? "PENDING" : r.status} /></td>
+                  <td style={{ width: 28 }}><RunMark r={r} /></td>
                   <td className="mono">{r.run_id}</td>
                   <td>{r.manifest?.split(/[\\/]/).pop() ?? "–"}</td>
                   <td>{r.cluster_profile ?? r.profile}</td>
                   <td className="muted">{when(r.submitted, now)}</td>
                   <td className="muted">{duration((r.finished ?? now) - r.submitted)}</td>
-                  <td><Jobs r={r} /></td>
+                  <td style={{ width: 220 }}><Jobs r={r} /></td>
                 </tr>
               ))}
             </tbody>
