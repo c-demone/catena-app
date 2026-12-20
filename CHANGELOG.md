@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+- Bundles catena 0.8.0 (was 0.7.2); works with servers running catena >=0.6.2 <0.9.0
+
 ## 0.2.0 – 2026-12-18
 
 Projects, files and the pipeline editor: build a pipeline as boxes and lines beside its YAML, pass data between jobs, and run it from the app. Bundles catena 0.7.2; works with servers running catena 0.6.2 up to 0.8.

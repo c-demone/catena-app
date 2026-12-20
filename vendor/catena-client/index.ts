@@ -1,4 +1,4 @@
-// Vendored from c-demone/catena-py v0.7.2, clients/typescript/src/index.ts.
+// Vendored from c-demone/catena-py v0.8.0, clients/typescript/src/index.ts.
 // Don't edit: run `npm run sync-client` after changing the catena pin in package.json.
 // SPDX-FileCopyrightText: 2022-2026 Chris Demone
 // SPDX-License-Identifier: Apache-2.0
@@ -19,6 +19,15 @@ import type { components } from "./schema";
 
 export type ManifestIn = components["schemas"]["ManifestIn"];
 export type RunIn = components["schemas"]["RunIn"];
+/** A Slurm partition as GET /clusters/{name}/partitions sends it. */
+export interface Partition {
+  name: string;
+  /** Node list (Slurm's "configured" nodes), when slurmrestd gives it. */
+  nodes: string | null;
+  total_nodes: number | null;
+  state: string[] | string | null;
+  max_time: unknown;
+}
 export type RetryIn = components["schemas"]["RetryIn"];
 export type SessionIn = components["schemas"]["SessionIn"];
 
@@ -217,6 +226,36 @@ export interface ClusterInfo extends ClusterProfile {
   backend: string;
   remote: boolean;
   credential: { kind: string; stored: boolean | null; expires: number | null; expired?: boolean };
+  /** Team servers: the signed-in user's own values for this profile (already applied above). */
+  mine?: MyClusterSettings;
+}
+
+/** One entry of the audit log (GET /audit). */
+export interface AuditEntry {
+  id: string;
+  ts: number;
+  actor: string | null;
+  action: string;
+  target: string | null;
+  outcome: "ok" | "denied" | "failed" | string;
+  detail: Record<string, unknown>;
+  source: string | null;
+}
+
+/** Your ssh key for reading your logs on a cluster (team servers). */
+export interface SshKeyInfo {
+  cluster: string;
+  public_key: string | null;
+  /** The line to add to ~/.ssh/authorized_keys on the cluster. */
+  authorized_keys: string | null;
+}
+
+/** What a user may set for themselves on a shared cluster profile (team servers). */
+export interface MyClusterSettings {
+  work_dir?: string;
+  log_dir?: string;
+  ssh_files?: string;
+  ssh_tunnel?: string;
 }
 
 /** One step of the connection test. ok: true, false, or null (couldn't tell). */
@@ -335,7 +374,33 @@ export class Catena {
   deleteCredential(cluster: string) {
     return this.req<void>("DELETE", `/me/credentials/${encodeURIComponent(cluster)}`);
   }
+  /** Your ssh key for a cluster: its public half, or null. */
+  mySshKey(cluster: string) {
+    return this.req<SshKeyInfo>("GET", `/me/ssh-keys/${encodeURIComponent(cluster)}`);
+  }
+  /** Make (or replace) your ssh key for a cluster. */
+  makeSshKey(cluster: string) {
+    return this.req<SshKeyInfo>("POST", `/me/ssh-keys/${encodeURIComponent(cluster)}`);
+  }
+  deleteSshKey(cluster: string) {
+    return this.req<void>("DELETE", `/me/ssh-keys/${encodeURIComponent(cluster)}`);
+  }
+  /** Your own values for a shared cluster profile (team servers). */
+  myCluster(name: string) {
+    return this.req<MyClusterSettings>("GET", `/me/clusters/${encodeURIComponent(name)}`);
+  }
+  /** Set them; values left out go back to the profile's. */
+  setMyCluster(name: string, settings: MyClusterSettings) {
+    return this.req<MyClusterSettings>("PUT", `/me/clusters/${encodeURIComponent(name)}`, settings);
+  }
   clusters() { return this.req<ClusterInfo[]>("GET", "/clusters"); }
+  /** Who did what, newest first (admins only on a team server). `since`: 7d, 12h, a date. */
+  audit(q: { since?: string; until?: string; actor?: string; action?: string; limit?: number } = {}) {
+    const params = new URLSearchParams();
+    for (const [k, v] of Object.entries(q)) if (v !== undefined) params.set(k, String(v));
+    const qs = params.toString();
+    return this.req<AuditEntry[]>("GET", `/audit${qs ? `?${qs}` : ""}`);
+  }
   addCluster(profile: ClusterProfile & { name: string }) {
     return this.req<ClusterProfile>("POST", "/clusters", profile);
   }
@@ -389,6 +454,10 @@ export class Catena {
   /** Resource samples of a job; pass the last sample's ts as `after` to get only new ones. */
   metrics(id: string, job: string, after = 0) {
     return this.req<JobMetrics>("GET", `/runs/${id}/jobs/${job}/metrics?after=${after}`);
+  }
+  /** The cluster's partitions: name, nodes, state and longest time limit. */
+  partitions(cluster: string) {
+    return this.req<Partition[]>("GET", `/clusters/${encodeURIComponent(cluster)}/partitions`);
   }
   /** Compute nodes and their load now (optionally one partition). */
   nodes(cluster: string, partition?: string) {
