@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.2.1 – 2026-12-23
+
+A patch so the app works with servers running catena 0.8, which 0.2.0 refuses. Bundles catena 0.8.0; works with servers running catena 0.6.2 up to 0.9.
 
 ### Changed
 - Bundles catena 0.8.0 (was 0.7.2); works with servers running catena >=0.6.2 <0.9.0
