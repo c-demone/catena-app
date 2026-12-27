@@ -1,4 +1,5 @@
-# On a tag v<version>: installers for each OS, each with the pinned catena inside.
+# On a tag v<version>: installers for each OS, each with the pinned catena inside. The tag can
+# come from git, or from publishing a release on GitHub (the installers are added to it).
 # The builds are not code-signed yet: macOS and Windows warn the first time.
 name: release
 on:
@@ -77,10 +78,20 @@ jobs:
           catena=$(node -p 'require("./package.json").catena.version')
           printf '\nBundles catena %s.\n' "$catena" >> notes.md
           cat notes.md
-      - name: Create the GitHub Release
+      # A release published by hand on GitHub creates the tag and the release together, so
+      # the release may already exist: then add the installers to it and set its title and
+      # notes, instead of failing to create it again.
+      - name: Create or update the GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" dist/* --title "catena-app ${GITHUB_REF_NAME#v}" --notes-file notes.md
+        run: |
+          title="catena-app ${GITHUB_REF_NAME#v}"
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" dist/* --clobber
+            gh release edit "$GITHUB_REF_NAME" --title "$title" --notes-file notes.md
+          else
+            gh release create "$GITHUB_REF_NAME" dist/* --title "$title" --notes-file notes.md
+          fi
 
   # Typeset the docs and booklets as PDFs and attach them to the release just published
   # (docs-pdf.yml; run that workflow by hand to rebuild one release's PDFs).
