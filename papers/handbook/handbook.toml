@@ -1,0 +1,32 @@
+# The documentation books that papers/handbook/build.py typesets. catena-app's user and
+# design docs live with catena (catena-py docs/app/, in its Design and Development book);
+# this repository's own pages are the README and the changelog.
+
+[site]
+name = "catena-app"
+short = "catena-app"                # PDF names start with this
+repo = "c-demone/catena-app"
+author = "Chris Demone"
+logo = "build/icon.svg"             # drawn on the dark cover
+fonts = ["papers/handbook/fonts"]   # Inter and JetBrains Mono (OFL)
+
+# The Catena Design System (light theme), as in the enterprise Administrator's Guide.
+[brand]
+text-font = "Inter"
+code-font = "JetBrains Mono"
+ink = "#0f1622"
+text = "#0f1622"
+accent = "#18c3ef"
+accent-text = "#0a7396"
+muted = "#4e5d6e"
+border = "#d0d8e4"
+wash = "#f2f4f7"
+
+[[book]]
+slug = "notes"
+title = "Overview and Release Notes"
+subtitle = "What catena-app does, how its versions pair with catena, building it, and every release's changes."
+pages = [
+  ["catena-app", "README.md"],
+  ["Changelog", "CHANGELOG.md"],
+]
