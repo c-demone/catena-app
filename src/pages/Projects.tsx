@@ -7,6 +7,7 @@ import { bridge } from "../bridge"
 import { Boundary } from "../components/Boundary"
 import { Busy, Spinner } from "../components/progress"
 import { when } from "../components/ui"
+import { partitionField, rememberedPartition, supportsPartition } from "../partitions"
 import { useApp } from "../store"
 import { Jobs, RunMark, type Listed } from "./Runs"
 
@@ -203,7 +204,8 @@ export function ProjectView({ path }: { path: string }) {
 /**
  * Run a project's manifest from its card, as it is on disk, on the cluster last picked in
  * its editor (else the manifest's own), then open the run monitor. On this computer only:
- * a team server can't read the project's folder.
+ * a team server can't read the project's folder. The partition picked in the editor for
+ * that cluster (C-146) goes with it, so the card runs where the editor would.
  */
 function RunNow({ project }: { project: Project }) {
   const { client, opened, clusters, go } = useApp()
@@ -212,22 +214,38 @@ function RunNow({ project }: { project: Project }) {
   if (opened?.connection.kind !== "local" || !project.manifest) return null
   const picked = localStorage.getItem(`catena.runOn.${project.path}`) ?? ""
   const cluster = clusters.some((c) => c.name === picked) ? picked : ""
+  // shown on the button only when the cluster is known without reading the manifest
+  const shownPartition = cluster && clusters.find((c) => c.name === cluster)?.backend === "slurm"
+    && supportsPartition(opened?.version) ? rememberedPartition(project.path, cluster) : ""
   const start = async () => {
     if (!client) return
     setBusy(true); setErr(null)
     try {
-      const run = await client.submit({ path: project.manifest!, downstream: false, ...(cluster ? { cluster } : {}) })
+      // With no cluster picked, the run goes to the manifest's own; read it to find that
+      // cluster's partition pick. The manifest module is loaded only now, as the editor
+      // is, so the projects page stays light.
+      let target = cluster
+      if (!target) {
+        const [text, { manifestCluster }] = await Promise.all([bridge.readManifest(project.path), import("../pipeline/manifest")])
+        target = manifestCluster(text ?? "") ?? ""
+      }
+      const slurm = clusters.find((c) => c.name === target)?.backend === "slurm"
+      const run = await client.submit({
+        path: project.manifest!, downstream: false, ...(cluster ? { cluster } : {}),
+        ...partitionField(rememberedPartition(project.path, target), { slurm, version: opened?.version }),
+      })
       go({ name: "run", id: run.run_id })
     } catch (e) {
       setErr(e instanceof CatenaError ? e.message : String((e as Error).message ?? e))
       setBusy(false)
     }
   }
+  const where = cluster ? `${cluster}${shownPartition ? ` · ${shownPartition}` : ""}` : ""
   return (
     <span className="card-action">
       <button className="btn" disabled={busy || !client} onClick={() => void start()}
-        title={`Run ${fileName(project.manifest)} as saved${cluster ? ` on ${cluster}` : " on the cluster it names"}`}>
-        <Busy busy={busy} idle={cluster ? `Run on ${cluster}` : "Run"} working="Starting" />
+        title={`Run ${fileName(project.manifest)} as saved${where ? ` on ${where}` : " on the cluster it names"}`}>
+        <Busy busy={busy} idle={where ? `Run on ${where}` : "Run"} working="Starting" />
       </button>
       {err && <span className="run-note bad" role="alert">{err}</span>}
     </span>

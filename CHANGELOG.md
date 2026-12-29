@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+### Added
+- Partition chips beside **Run on** (C-146): **Default**, then each of the cluster's Slurm partitions with how many of its nodes are idle now (refresh with ↻; partitions Slurm reports down are struck through). The pick goes with **Run** and **Run from** as catena's `partition`, so every job that doesn't name its own partition runs there, and it's remembered per project and per cluster. The **Run** button on a project's card uses it too and shows it ("Run on hpc · gpu"). Shown for Slurm clusters on catena 0.8.0 or newer; older team servers would ignore the field, so the chips stay hidden there
+
 ## 0.2.1 – 2026-12-23
 
 A patch so the app works with servers running catena 0.8, which 0.2.0 refuses. Bundles catena 0.8.0; works with servers running catena 0.6.2 up to 0.9.
