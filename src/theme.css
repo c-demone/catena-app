@@ -264,6 +264,19 @@ dl.kv dd { margin: 0; overflow-wrap: anywhere; }
 .run-on select { font-size: 12px; padding: 2px 6px; max-width: 220px; }
 .run-note { position: absolute; top: calc(100% + 6px); right: 0; z-index: 5; max-width: 420px; padding: 6px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); font-size: 12px; white-space: normal; }
 .run-note.bad { border-color: color-mix(in srgb, var(--failed) 45%, var(--border)); color: var(--text); }
+/* Partition chips beside Run on (C-146): Default, then each partition with its idle nodes.
+   One row that scrolls sideways when a cluster has many partitions, so the tab bar keeps its height. */
+.part-row { display: flex; align-items: center; gap: 4px; max-width: 360px; overflow-x: auto; scrollbar-width: thin; padding: 1px 0; }
+.part-chip { height: 22px; padding: 0 8px; gap: 5px; font: inherit; font-size: 11px; color: var(--muted); background: transparent; cursor: pointer; flex: none; }
+.part-chip:hover:not(:disabled) { color: var(--text); }
+.part-chip.on { color: var(--text); background: var(--surface-2); border-color: color-mix(in srgb, var(--text) 35%, var(--border)); }
+.part-chip.down { opacity: 0.6; text-decoration: line-through; text-decoration-color: var(--failed); }
+.part-chip.down .part-idle { text-decoration: none; }
+.part-chip:disabled { cursor: default; }
+.part-idle { color: var(--muted); font-variant-numeric: tabular-nums; }
+.part-idle.free { color: var(--completed); }
+.part-refresh { border: 0; background: transparent; color: var(--muted); font-size: 12px; padding: 0 4px; cursor: pointer; flex: none; }
+.part-refresh:hover:not(:disabled) { color: var(--text); }
 
 /* The pipeline editor: canvas beside the YAML. */
 .seg-toggle { display: inline-flex; margin: 0 8px; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; flex: none; align-self: center; }
