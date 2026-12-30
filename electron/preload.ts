@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Chris Demone
+// SPDX-License-Identifier: AGPL-3.0-only
 // The only bridge between the window and the main process: window.catenaApp.
 import { contextBridge, ipcRenderer } from "electron"
 import type { CatenaApp } from "../shared/bridge"

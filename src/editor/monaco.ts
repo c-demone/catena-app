@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Chris Demone
+// SPDX-License-Identifier: AGPL-3.0-only
 // Monaco, set up once: the lean feature set, its one worker, catena's themes, and models
 // that outlive the page, so leaving a project and coming back keeps unsaved edits.
 import "./features"

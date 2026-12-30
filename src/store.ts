@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Chris Demone
+// SPDX-License-Identifier: AGPL-3.0-only
 // The app's state: which connection is open, its client, the page, the chosen cluster.
 import { create } from "zustand"
 import { errorCode, type AppInfo, type Connection, type ErrorCode, type Opened } from "../shared/bridge"

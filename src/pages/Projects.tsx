@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Chris Demone
+// SPDX-License-Identifier: AGPL-3.0-only
 // Projects: folders on this computer with a catena.yml. Start one in seconds; git is
 // optional until you want history or to share it, and then the app sets it up.
 import { lazy, Suspense, useEffect, useState } from "react"

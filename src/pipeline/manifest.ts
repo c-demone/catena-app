@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Chris Demone
+// SPDX-License-Identifier: AGPL-3.0-only
 // A catena manifest as the pipeline editor sees it: jobs and the lines between them.
 // The YAML text stays the truth. Every canvas edit parses the text, changes the YAML
 // document and writes it back, so comments, anchors and formatting the person wrote

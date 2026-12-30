@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Chris Demone
+// SPDX-License-Identifier: AGPL-3.0-only
 // The partition a run asks for (C-146), and what the picker shows about each one.
 //
 // catena 0.8.0 added `partition` to POST /runs: Slurm puts every job that doesn't name

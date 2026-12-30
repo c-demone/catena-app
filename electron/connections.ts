@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Chris Demone
+// SPDX-License-Identifier: AGPL-3.0-only
 // Connections live in <userData>/connections.json; their tokens in
 // <userData>/secrets.json, encrypted with the OS keychain (Electron safeStorage).
 import { randomUUID } from "node:crypto"

@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Chris Demone
+// SPDX-License-Identifier: AGPL-3.0-only
 // The partition chips next to "Run on" (C-146): the cluster's default, then one chip per
 // Slurm partition with how many of its nodes are idle now. The pick is the parent's to
 // keep (RunControl remembers it per project and cluster); this only shows and changes it.

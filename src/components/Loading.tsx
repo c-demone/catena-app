@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Chris Demone
+// SPDX-License-Identifier: AGPL-3.0-only
 // The loading screen: the catena mark, its dots pulsing in a wave along the
 // strands (the one place the design system lets them move), on the dot grid.
 // From catena's static/electron/loading.html.

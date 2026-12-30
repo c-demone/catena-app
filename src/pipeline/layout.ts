@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Chris Demone
+// SPDX-License-Identifier: AGPL-3.0-only
 // Where boxes sit on the pipeline canvas. catena lays the graph out by itself; boxes the
 // person drags are remembered in the project's .catena/layout.json, per manifest, so
 // catena.yml stays as they wrote it.

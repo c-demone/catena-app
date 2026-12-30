@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Chris Demone
+// SPDX-License-Identifier: AGPL-3.0-only
 // Progress, in the style of Rubix's apply panel: a thin bar that fills cyan to violet
 // while a run works and turns green when it's done, with "12/18 · 67%" beside it, and a
 // spinner wherever the app is waiting. Colour is never the only signal: the header names

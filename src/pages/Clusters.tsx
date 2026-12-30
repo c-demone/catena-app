@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Chris Demone
+// SPDX-License-Identifier: AGPL-3.0-only
 // The clusters the open connection knows: add one, test it step by step, keep its token.
 import { useState } from "react"
 import { CatenaError, type ClusterInfo, type ClusterProfile, type ClusterTest } from "../../vendor/catena-client"

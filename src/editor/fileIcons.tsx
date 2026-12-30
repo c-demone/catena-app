@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Chris Demone
+// SPDX-License-Identifier: AGPL-3.0-only
 // catena's file and folder icons (the Catena Design System's Files group), chosen the way
 // a VS Code file icon theme chooses: exact file name, then the longest matching extension,
 // then the default; folders by name, then the plain folder (open or closed).

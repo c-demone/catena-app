@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Chris Demone
+// SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from "vitest"
 import { addJob, connect, disconnect, envName, freeName, parse, removeJob, removeOutput, renameJob, setEdgeKind, setField, setInput, setOutput, STARTER, wouldCycle } from "./pipeline/manifest"
 

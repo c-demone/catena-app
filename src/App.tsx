@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Chris Demone
+// SPDX-License-Identifier: AGPL-3.0-only
 import { useEffect, useState } from "react"
 import { Splash } from "./components/Loading"
 import { Nav } from "./components/Nav"

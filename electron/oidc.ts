@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Chris Demone
+// SPDX-License-Identifier: AGPL-3.0-only
 // Signing in to a team server with its identity provider: authorization code +
 // PKCE in the system browser, with the answer coming back to a one-time
 // listener on 127.0.0.1 (RFC 8252). Works with any OIDC provider that allows a

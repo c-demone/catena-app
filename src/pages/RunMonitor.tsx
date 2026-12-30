@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Chris Demone
+// SPDX-License-Identifier: AGPL-3.0-only
 // One run, live: the pipeline as a graph with each job's state, the selected
 // job's details, and its logs and the run's events in the dock.
 import { Canvas, CanvasShell, createCanvasStore } from "@c-demone/canvas"

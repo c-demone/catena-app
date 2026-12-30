@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Chris Demone
+// SPDX-License-Identifier: AGPL-3.0-only
 import { useEffect, useState } from "react"
 import type { RunSummary } from "../../vendor/catena-client"
 import { Progress, Spinner, tallyCounts, tallyDone } from "../components/progress"

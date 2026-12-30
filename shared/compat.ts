@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Chris Demone
+// SPDX-License-Identifier: AGPL-3.0-only
 // Does a catena server's version fit the range this app supports?
 // The bundled catena always does (CI checks the pin); this is for team servers,
 // which their admins upgrade on their own schedule.
