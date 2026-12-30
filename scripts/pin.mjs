@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Chris Demone
+// SPDX-License-Identifier: AGPL-3.0-only
 // The rules for moving the catena pin, kept apart from the script so they can be tested.
 import semver from "semver"
 

@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Chris Demone
+// SPDX-License-Identifier: AGPL-3.0-only
 // Keeps one part of a page from taking the window down with it.
 import { Component, type ReactNode } from "react"
 

@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Chris Demone
+// SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from "vitest"
 import { ended, headline, tally, tallyCounts, tallyDone } from "./components/progress"
 

@@ -1,4 +1,6 @@
 #!/usr/bin/env node
+// SPDX-FileCopyrightText: 2026 Chris Demone
+// SPDX-License-Identifier: AGPL-3.0-only
 // The version rules CI enforces:
 // - the catena catena-app bundles is inside the range it says it supports;
 // - the vendored client is that catena's (sync-client.mjs --check compares contents);

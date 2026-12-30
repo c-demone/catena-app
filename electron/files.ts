@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Chris Demone
+// SPDX-License-Identifier: AGPL-3.0-only
 // Files inside a project's folder, for the window's file tree and editor. Every path the
 // window sends is relative to the project and is checked to stay inside it, symbolic
 // links included; nothing here reaches outside the folder the user chose.

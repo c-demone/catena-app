@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Chris Demone
+// SPDX-License-Identifier: AGPL-3.0-only
 import type { Status } from "@c-demone/canvas"
 import { GLYPH, toStatus } from "../adapter"
 

@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Chris Demone
+// SPDX-License-Identifier: AGPL-3.0-only
 // A project's files and editor: a tree on the left (new file or folder, rename, move to the
 // bin) and Monaco on the right, with tabs, save on Ctrl/Cmd+S, and catena.yml checked by
 // catena as you type. A manifest opens as the pipeline canvas beside its YAML.

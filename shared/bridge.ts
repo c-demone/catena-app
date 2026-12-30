@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Chris Demone
+// SPDX-License-Identifier: AGPL-3.0-only
 // What the app's main process offers its window (window.catenaApp, see electron/preload.ts).
 import type { CompatVerdict } from "./compat"
 

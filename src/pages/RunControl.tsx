@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Chris Demone
+// SPDX-License-Identifier: AGPL-3.0-only
 // Start a pipeline from the editor: pick the cluster, press Run, watch it in the run monitor.
 // The manifest is saved first, so what runs is what's on screen. With a job selected on the
 // canvas, "Run from <job>" reruns that job and everything after it, reusing the rest from

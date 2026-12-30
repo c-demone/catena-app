@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Chris Demone
+// SPDX-License-Identifier: AGPL-3.0-only
 // The partition picker's rules (C-146): counts from the node list, which partitions are up,
 // and when `partition` goes with a run.
 import { describe, expect, it } from "vitest"

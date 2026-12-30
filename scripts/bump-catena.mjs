@@ -1,4 +1,6 @@
 #!/usr/bin/env node
+// SPDX-FileCopyrightText: 2026 Chris Demone
+// SPDX-License-Identifier: AGPL-3.0-only
 // Moves the catena pin to a newer catena release: package.json's catena.version (and
 // catena.supports, when the new catena is outside it), the vendored TypeScript client
 // and a changelog line.

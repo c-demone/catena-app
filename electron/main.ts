@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Chris Demone
+// SPDX-License-Identifier: AGPL-3.0-only
 // catena-app's main process: one window, the bundled catena (the sidecar), and
 // the connections to team servers with their sign-ins.
 import { app, BrowserWindow, dialog, ipcMain, net, protocol, safeStorage, shell } from "electron"

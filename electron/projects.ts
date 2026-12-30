@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Chris Demone
+// SPDX-License-Identifier: AGPL-3.0-only
 // Projects: a folder on this computer with a catena.yml. Git is optional: a new project
 // is a plain folder, and the app can make it a repository and push it when the user is
 // ready. Everything here runs in the main process; the window only names a project by

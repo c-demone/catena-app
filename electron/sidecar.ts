@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Chris Demone
+// SPDX-License-Identifier: AGPL-3.0-only
 // The catena inside the app: started on demand with `catena serve --port 0
 // --ready-json`, which picks a free port and prints one JSON line once it's
 // listening. Its output goes to <userData>/logs/catena.log.

@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Chris Demone
+// SPDX-License-Identifier: AGPL-3.0-only
 // window.catenaApp in the desktop app. In a plain browser (`npx vite`, for
 // working on the UI), a stand-in talks to a catena you started yourself:
 //   catena serve --cors http://localhost:5173

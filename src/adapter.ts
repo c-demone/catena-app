@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Chris Demone
+// SPDX-License-Identifier: AGPL-3.0-only
 // catena's run graph (GET /runs/{id} → dag) to the canvas's nodes and edges.
 import { createRegistry, type CanvasEdge, type CanvasNode, type Status } from "@c-demone/canvas"
 import type { DagNodeData, GraphEdge, GraphNode } from "../vendor/catena-client"

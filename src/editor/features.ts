@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Chris Demone
+// SPDX-License-Identifier: AGPL-3.0-only
 // Generated from monaco-editor/esm/vs/editor/editor.main.js by hand-picking: the editor and
 // its features (find, folding, multi-cursor, …) without the TypeScript, JSON, CSS and HTML
 // language services, which each need their own worker. Languages: the ones pipelines use.

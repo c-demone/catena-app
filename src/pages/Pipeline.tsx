@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Chris Demone
+// SPDX-License-Identifier: AGPL-3.0-only
 // The pipeline editor: a manifest as boxes and lines, edited on the canvas or in the YAML
 // beside it. The YAML text (the Monaco model) is the truth: canvas edits rewrite it
 // through ../pipeline/manifest, keeping comments and formatting, and typing in the YAML

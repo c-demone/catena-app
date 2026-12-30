@@ -1,4 +1,6 @@
 #!/usr/bin/env node
+// SPDX-FileCopyrightText: 2026 Chris Demone
+// SPDX-License-Identifier: AGPL-3.0-only
 // Downloads the frozen catena that package.json pins ("catena": {"version"}) for
 // one platform, checks it against the release's SHA256SUMS.txt and unpacks it
 // into sidecar/catena, which electron-builder packs as resources/catena.

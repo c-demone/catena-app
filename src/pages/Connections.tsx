@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Chris Demone
+// SPDX-License-Identifier: AGPL-3.0-only
 // Where catena runs: the catena inside the app, and team servers with their sign-in.
 import { useState } from "react"
 import { errorCode, type Connection } from "../../shared/bridge"

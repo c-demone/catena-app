@@ -79,4 +79,8 @@ time they open.
 
 ## Licence
 
-AGPL-3.0-or-later. catena itself is Apache-2.0.
+AGPL-3.0-only, the same licence as catena's core. A commercial licence is available for
+organisations that can't use the AGPL; see catena's
+[Licensing](https://c-demone.github.io/catena-py/license/) page. The vendored TypeScript
+client in `vendor/catena-client/` is Apache-2.0. Each source file names its licence in its
+first lines (`SPDX-License-Identifier`).
